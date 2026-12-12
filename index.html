@@ -7,6 +7,7 @@
 :root{--bg:#eef3f4;--cd:#fff;--ink:#12343b;--mu:#587278;--ln:#d5e1e3;--ac:#0e7c86;--on:#fff;--hd:#12343b;--p1:#0e7c86;--p2:#5b4fd6;--p3:#c76a0a;--ok:#1b8a4f;--no:#c5352b;--wa:#9a6208;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1a1d;--cd:#14272b;--ink:#e3f0f1;--mu:#8fa9ad;--ln:#243c41;--ac:#4cc9d3;--on:#032124;--hd:#0f2a2f;--p1:#4cc9d3;--p2:#a79bff;--p3:#f2a65a;--ok:#5fd08f;--no:#ff8f86;--wa:#e0b25a}}
 :root[data-theme=dark]{--bg:#0c1a1d;--cd:#14272b;--ink:#e3f0f1;--mu:#8fa9ad;--ln:#243c41;--ac:#4cc9d3;--on:#032124;--hd:#0f2a2f;--p1:#4cc9d3;--p2:#a79bff;--p3:#f2a65a;--ok:#5fd08f;--no:#ff8f86;--wa:#e0b25a}
+[hidden]{display:none!important}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Be Vietnam Pro',system-ui,sans-serif;padding-bottom:84px}
 .hd{background:var(--hd);color:#fff;display:flex;align-items:center;gap:12px;padding:12px 16px}.hd b{font-size:20px;display:block;line-height:1.2;letter-spacing:1px}.hd small{opacity:.75;font-size:12px}.hd svg{width:36px;height:36px;flex:none}
@@ -81,7 +82,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <datalist id="rl"></datalist><div id="plist"></div></section>
 
 <section id="t2"><div class="card"><div id="st"></div></div>
-<div class="card" style="padding:4px 14px"><div id="list"></div></div><div class="row"><button onclick="csv()">Tải bảng điểm (CSV)</button></div><textarea id="box" rows="6" hidden></textarea></section>
+<div class="card" style="padding:4px 14px"><div id="list"></div></div><div class="row"><button onclick="xls()">Tải bảng điểm (Excel)</button><button class="alt" style="flex:0 0 auto" onclick="csv()">CSV</button></div><textarea id="box" rows="6" hidden></textarea></section>
 
 <section id="t3"><div class="card"><label style="margin-top:0">Mã đề</label><select id="amd" onchange="rA()"></select></div><div id="an"></div></section>
 </main>
@@ -267,6 +268,18 @@ rs.forEach(r=>iget('th',r.id).then(b=>{const e=$('#th'+r.id);if(b&&e)e.src=URL.c
 function csvOut(n,rows){const e=v=>'"'+String(v).replace(/"/g,'""')+'"';dl(n,rows.map(x=>x.map(e).join(',')).join('\r\n'))}
 function csv(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur).sort((a,b)=>vk(a).localeCompare(vk(b),'vi')),[n1,n2,n3]=lo.n,h=['Lô','Họ tên','SBD','Mã đề','Phần I','Phần II','Phần III','Tổng'];for(let i=1;i<=n1;i++)h.push('I.'+i);for(let i=1;i<=n2;i++)h.push('II.'+i);for(let i=1;i<=n3;i++)h.push('III.'+i);
 csvOut('bang-diem.csv',[h].concat(rs.map(r=>{const s=score(r,lo);return[r.lo,r.name,r.sbd,md2(r.made)].concat(s?s.s.map(fmt).concat([fmt(s.t)],s.c1,s.c2,s.c3):[])})))}
+async function xls(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur).sort((a,b)=>vk(a).localeCompare(vk(b),'vi'));if(!rs.length){await info('Lô này chưa có bài nào để xuất.');return}
+try{await need(XU,'XLSX')}catch(e){await info('Cần có mạng để tạo file Excel lần đầu. Bạn dùng tạm nút CSV (Excel mở được).');return}
+const [n1,n2,n3]=lo.n,R=v=>Math.round(v*100)/100,h=['STT','Họ tên','Số báo danh','Mã đề','Phần I','Phần II','Phần III','Tổng'];for(let i=1;i<=n1;i++)h.push('I.'+i);for(let i=1;i<=n2;i++)h.push('II.'+i);for(let i=1;i<=n3;i++)h.push('III.'+i);
+const sc=rs.map(r=>score(r,lo)),rows=[h].concat(rs.map((r,i)=>{const s=sc[i];return[i+1,r.name,r.sbd,md2(r.made)].concat(s?s.s.map(R).concat([R(s.t)],s.c1,s.c2.map(R),s.c3):[])})),ok=sc.filter(Boolean);
+if(ok.length)rows.push([],['','Điểm trung bình','','',R(sum(ok.map(s=>s.s[0]))/ok.length),R(sum(ok.map(s=>s.s[1]))/ok.length),R(sum(ok.map(s=>s.s[2]))/ok.length),R(sum(ok.map(s=>s.t))/ok.length)]);
+const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:26},{wch:12},{wch:8}].concat(Array(h.length-4).fill({wch:7}));
+const st=[['Mã đề','Câu','Tỷ lệ đúng (%)','Số bài']];[...new Set(rs.map(r=>r.made))].sort((a,b)=>a-b).forEach(m=>{const g=rs.map((r,i)=>[r,sc[i]]).filter(x=>x[0].made===m&&x[1]);if(!g.length)return;const av=f=>R(100*sum(g.map(f))/g.length);for(let q=0;q<n1;q++)st.push([md2(m),'I.'+(q+1),av(x=>x[1].c1[q]),g.length]);for(let q=0;q<n2;q++)st.push([md2(m),'II.'+(q+1),av(x=>x[1].c2[q]),g.length]);for(let q=0;q<n3;q++)st.push([md2(m),'III.'+(q+1),av(x=>x[1].c3[q]),g.length])});
+const w2=XLSX.utils.aoa_to_sheet(st);w2['!cols']=[{wch:8},{wch:8},{wch:16},{wch:8}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bảng điểm');XLSX.utils.book_append_sheet(wb,w2,'Thống kê câu');
+const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});dlb('Bang-diem-'+S.cur.replace(/[^\p{L}\p{N} _-]/gu,'_')+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
+async function dlb(n,b){let d=null;try{if(typeof claude!=='undefined')d=await claude.use('downloads')}catch(e){}
+if(d){try{await d.save({filename:n,data:b});return}catch(e){if(e&&e.code==='declined')return}}
+try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove()}catch(e){await info('Không tải được file trên trình duyệt này.')}}
 async function dl(n,t){let d=null;try{if(typeof claude!=='undefined')d=await claude.use('downloads')}catch(e){}const b=$('#box');
 if(!d){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv;charset=utf-8'}));a.download=n;document.body.appendChild(a);a.click();a.remove()}catch(e){b.hidden=false;b.value=t}return}
 try{await d.save({filename:n,data:'\ufeff'+t})}catch(e){if(e&&e.code!=='declined'){b.hidden=false;b.value=t}}}
