@@ -57,6 +57,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div id="pr2" class="pt"><div class="ph"><span class="tag p3">Phần III</span><label>Số câu</label><input id="n2" type="number" min="0" inputmode="numeric" oninput="sn(2,this.value)"></div><div class="qf"><label>Điểm mỗi câu</label><input id="q2" type="number" step="0.05" inputmode="decimal" oninput="sq(2,this.value)"></div><small id="s2"></small></div>
 <p id="tt" style="margin:12px 0 0"></p></div>
 <div class="card"><h2><span class="st">3</span>Đáp án theo mã đề</h2>
+<div id="cpb" hidden style="margin-bottom:14px"><label style="margin-top:0">Lấy đáp án từ lô khác (cùng đề)</label><div class="row"><select id="cpf"></select><button class="alt" onclick="cpKeys()">Lấy đáp án</button></div><small>Chép loại phiếu, số câu, điểm từng câu và tất cả mã đề từ lô đã chọn. Không chép danh sách lớp.</small></div>
 <div class="row"><label class="btn alt" for="fx">Từ Excel / CSV</label><label class="btn alt" for="fw">Từ Word</label></div>
 <input id="fx" type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this.files[0],'x');this.value=''"><input id="fw" type="file" accept=".docx" hidden onchange="imp(this.files[0],'w');this.value=''">
 <small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (101 trên phiếu 2 cột thành 01).</small>
@@ -201,7 +202,7 @@ lo.n=lo.n.map((n,i)=>Math.min(n,mx[i]));[0,1,2].forEach(i=>{$('#pr'+i).hidden=mx
 const ks=Object.keys(lo.keys).map(Number).sort((a,b)=>a-b);if(!ks.includes(km))km=ks.length?ks[0]:null;
 $('#chips').innerHTML=ks.map(m=>`<button class="${m===km?'on':''}" onclick="km=${m};rE()">${md2(m)}</button>`).join('')||'<small>Chưa có mã đề nào.</small>';
 $('#kf').hidden=km===null;$('#kf2').hidden=mx[1]===0;$('#kf3').hidden=mx[2]===0;if(km!==null){const k=lo.keys[km];$('#k1').value=k.p1;$('#k2').value=k.p2;$('#k3').value=k.p3;cnt()}
-$('#th').value=S.th;$('#ros').value=lo.roster.map(r=>(r.sbd?r.sbd+'\t':'')+r.name).join('\n');$('#rosn').textContent=lo.roster.length+' học sinh'}
+$('#th').value=S.th;$('#ros').value=lo.roster.map(r=>(r.sbd?r.sbd+'\t':'')+r.name).join('\n');$('#rosn').textContent=lo.roster.length+' học sinh';rcp()}
 async function setTpl(v){const lo=LO();lo.tpl=v;lo.n=[TJ[v].p1.length,TJ[v].p2.length,TJ[v].p3.length];sv0();rE()}
 function tt(){const lo=LO(),p=lo.pp.map((v,i)=>v*lo.n[i]),m=sum(p);[0,1,2].forEach(i=>{$('#s'+i).textContent=`${lo.n[i]} câu × ${fmt(lo.pp[i])} = ${fmt(p[i])} điểm`});
 $('#tt').innerHTML=`Tổng điểm: <b class="${Math.abs(m-10)>.005?'wa':'ok'}">${fmt(m)}</b> <small>(Phần I ${fmt(p[0])} · Phần II ${fmt(p[1])} · Phần III ${fmt(p[2])})</small>`+(Math.abs(m-10)>.005?'<br><small class="wa">Tổng chưa bằng 10, bạn kiểm tra lại nếu cần.</small>':'')}
@@ -212,6 +213,11 @@ function sk(){LO().keys[km]={p1:$('#k1').value,p2:$('#k2').value,p3:$('#k3').val
 function sth(){S.th=Math.min(.8,Math.max(.2,+$('#th').value||.4));sv0()}
 function addm(){const T=TP(LO()),v=parseInt($('#nm0').value),mx=Math.pow(10,T.md.length)-1;if(isNaN(v)||v<0||v>mx){im(`Mã đề từ 0 đến ${mx} (phiếu này có ${T.md.length} cột mã đề).`);return}const lo=LO();if(!lo.keys[v])lo.keys[v]={p1:'',p2:'',p3:''};km=v;$('#nm0').value='';im('');sv0();rE()}
 async function delm(){if(await ask(`Xóa đáp án mã đề ${md2(km)}?`)){delete LO().keys[km];sv0();rE()}}
+function rcp(){const o=Object.keys(S.los).filter(n=>n!==S.cur&&Object.keys(S.los[n].keys).length);$('#cpb').hidden=!o.length;$('#cpf').innerHTML=o.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
+async function cpKeys(){const src=$('#cpf').value,so=S.los[src],lo=LO();if(!so||src===S.cur)return;
+const has=S.recs.some(r=>r.lo===S.cur),hk=Object.keys(lo.keys).length;
+if(hk||has){if(!(await ask(`Thay đáp án, số câu và điểm từng câu của lô này bằng của lô "${src}"?`+(has?' Các bài đã chấm sẽ được tính lại theo đáp án mới.':''))))return}
+const c=JSON.parse(JSON.stringify(so));lo.keys=c.keys;lo.tpl=c.tpl;lo.n=c.n;lo.pp=c.pp;km=null;sv0();rE();im(`Đã lấy ${Object.keys(lo.keys).length} mã đề (${Object.keys(lo.keys).map(Number).sort((a,b)=>a-b).map(md2).join(', ')}), loại phiếu và điểm từng câu từ lô "${src}".`)}
 function sros(){const lo=LO();lo.roster=$('#ros').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const p=l.split(/[\t;,]+/).map(s=>s.trim()).filter(Boolean);return /^\d+$/.test(p[0])&&p.length>1?{sbd:p[0],name:p.slice(1).join(' ')}:{sbd:'',name:p.join(' ')}});$('#rosn').textContent=lo.roster.length+' học sinh';sv0()}
 const rdl=()=>{$('#rl').innerHTML=LO().roster.map(r=>`<option value="${esc(r.name)}">`).join('')},im=t=>{$('#imsg').textContent=t};
 /* ---- nhập đáp án từ file ---- */
