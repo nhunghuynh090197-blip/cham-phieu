@@ -45,6 +45,19 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:16px;z-index:60}.bx{background:var(--cd);border-radius:16px;padding:16px;width:100%;max-width:420px;max-height:85vh;overflow:auto}.bx button{width:100%;margin:4px 0}.bx .row button{margin:0}
 #det{position:fixed;inset:0;background:var(--bg);z-index:40;overflow:auto;padding:env(safe-area-inset-top,0px) 14px 30px}
 .hd2{display:flex;align-items:center;gap:12px;padding:12px 0}.hd2 button{flex:none}
+
+#live{position:fixed;inset:0;background:#000;z-index:50;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);color:#fff}
+.lvtop{display:flex;align-items:center;gap:8px;padding:8px 10px;flex-wrap:wrap}.lvtop .alt{padding:8px 12px;background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.5)}
+.lvcnt{flex:1;font-weight:700;text-align:center;min-width:90px}.lvsec{display:flex;align-items:center;gap:6px;font-size:13px}.lvsec .chips{margin:0;gap:4px}.lvsec .chips button{min-width:0;padding:7px 9px}
+.lvst{padding:4px 12px 8px;text-align:center;font-size:14px;min-height:34px;opacity:.95}
+#lva{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#lvbox{position:relative;background:#111;overflow:hidden}#lvv{position:absolute;inset:0;width:100%;height:100%;object-fit:fill}#lvo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#lvr{position:absolute;inset:0;background:#000}#lvrc{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.lvpn{position:absolute;left:8px;right:8px;bottom:12px;background:rgba(10,30,34,.93);border-radius:16px;padding:10px 12px;display:flex;gap:12px;align-items:center}
+.lvsc{flex:none;min-width:92px;text-align:center;border:5px solid var(--ac,#0e7c86);border-radius:18px;padding:4px 8px;line-height:1.05}.lvsc b{font-size:40px;display:block}.lvsc small{color:#cfe3e5;font-size:13px}.lvsc.g{border-color:#3fcf86}.lvsc.l{border-color:#ff8f86}
+.lvin{min-width:0;font-size:14px}.lvnm{font-weight:700;font-size:16px;overflow-wrap:anywhere}.lvnm small{color:#cfe3e5;font-weight:400}.lvok{color:#6fe3a3;margin-top:2px}.lvw{color:#f2c46a;font-size:13px;margin-top:2px}
+.lvbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.2)}.lvbar i{display:block;height:100%;width:100%;background:#4cc9d3}
+.lvhint{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12px;opacity:.8;pointer-events:none}
 </style></head><body>
 <div class="hd"><svg viewBox="0 0 40 40"><rect x="7" y="3" width="26" height="34" rx="5" fill="#fff"/><g fill="none" stroke="#12343b" stroke-width="2"><circle cx="15" cy="12" r="2.6"/><circle cx="25" cy="12" r="2.6"/><circle cx="15" cy="20" r="2.6"/><circle cx="25" cy="28" r="2.6"/><circle cx="15" cy="28" r="2.6"/></g><circle cx="25" cy="20" r="2.6" fill="#0e7c86"/></svg><div><b>OKE</b><small>Chấm trắc nghiệm bằng điện thoại · miễn phí</small></div></div>
 <div class="lob"><select id="los" onchange="pick(this.value)"></select><button class="ic" onclick="addLo()" title="Thêm lô">＋</button><button class="ic" onclick="loMenu()" title="Tùy chọn lô">⋯</button></div>
@@ -77,7 +90,10 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 </section>
 
 <section id="t1">
-<div class="card"><div class="cam"><label class="btn" for="f1">Chụp phiếu</label><label class="btn alt" for="f2">Chọn nhiều ảnh</label></div>
+<div class="card"><button style="width:100%;padding:18px 12px;font-size:17px" onclick="liveOpen()">Quét và chấm tự động</button>
+<small style="display:block;margin:6px 0 0">Mở camera, đưa phiếu vào khung, máy tự chụp, chấm, hiện điểm và lưu vào mục Điểm. Xong bài này thì đưa bài khác vào khung.</small>
+<label style="margin:12px 0 4px">Hiện điểm trên ảnh trong</label><div class="chips secs"></div>
+<div class="cam"><label class="btn alt" for="f1">Chụp thủ công từng phiếu</label><label class="btn alt" for="f2">Chọn nhiều ảnh</label></div>
 <input id="f1" type="file" accept="image/*" capture="environment" hidden onchange="run([...this.files]);this.value=''"><input id="f2" type="file" accept="image/*" multiple hidden onchange="run([...this.files]);this.value=''">
 <label style="display:flex;align-items:center;gap:10px;margin:12px 0 0"><input id="aut" type="checkbox" style="width:22px;height:22px;padding:0;flex:none" onchange="S.auto=this.checked;sv0()"><span>Tự lưu bài đã có tên (theo danh sách lớp) và không có cảnh báo</span></label>
 <p id="msg" class="mu" style="margin:8px 0 0">Mỗi ảnh một phiếu (phiếu nửa tờ thì chụp từng nửa). Đặt phiếu phẳng, thấy đủ các ô vuông đen ở góc, đủ sáng. Bấm Chọn nhiều ảnh, chạm chọn tất cả ảnh phiếu rồi bấm Xong để chấm một lượt.</p></div>
@@ -91,10 +107,13 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <nav><button class="on" onclick="tab(0)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM6 6h12v15H6z"/><path d="M9 14l2 2 4-4"/></svg>Đề</button><button onclick="tab(1)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chấm bài</button><button onclick="tab(2)"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>Điểm</button><button onclick="tab(3)"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Phân tích</button></nav>
 <div id="det" hidden><div class="hd2"><button class="alt" onclick="dclose()">‹ Quay lại</button><b>Ảnh bài làm</b></div>
 <div class="card"><div class="top"><div class="ring" id="dring"><div><b id="dtot"></b><small id="dmax"></small></div></div><div id="dpc" class="pc"></div></div><div id="dwarn" style="margin-top:8px"></div></div>
-<div class="card"><label style="margin-top:0">Họ và tên</label><input id="dn" oninput="dset('name',this.value)"><div class="g2"><div><label>Số báo danh</label><input id="ds" inputmode="numeric" oninput="dset('sbd',this.value)"></div><div><label>Mã đề</label><input id="dm" type="number" inputmode="numeric" oninput="dset('made',this.value)"></div></div>
+<div class="card"><label style="margin-top:0">Họ và tên</label><input id="dn" placeholder="(chưa có tên)" oninput="dset('name',this.value)"><div class="g2"><div><label>Số báo danh</label><input id="ds" inputmode="numeric" oninput="dset('sbd',this.value)"></div><div><label>Mã đề</label><input id="dm" type="number" inputmode="numeric" oninput="dset('made',this.value)"></div></div>
 <div class="row"><button onclick="dsave()">Lưu thay đổi</button><button class="alt" onclick="document.getElementById('dow').classList.toggle('z')">Phóng to ảnh</button></div><div class="row"><button class="alt dg" onclick="ddel()">Xóa bài này</button></div>
 <small>Xanh lá: tô đúng. Đỏ: tô sai. Viền xanh dương: đáp án đúng. Vàng: số báo danh, mã đề.</small></div>
 <p id="dmsg" class="wa"></p><div class="ovw" id="dow"><canvas id="dov"></canvas></div></div>
+<div id="live" hidden><div class="lvtop" id="lvtop"><button class="alt" onclick="liveClose()">‹ Xong</button><div class="lvcnt" id="lvcnt"></div><div class="lvsec"><span>Hiện điểm</span><div class="chips secs"></div></div></div>
+<div class="lvst" id="lvst"></div>
+<div id="lva"><div id="lvbox"><video id="lvv" playsinline muted autoplay></video><canvas id="lvo"></canvas><div id="lvr" hidden onclick="liveSkip()"><canvas id="lvrc"></canvas><div class="lvhint">Chạm vào ảnh để quét bài tiếp theo ngay</div><div class="lvpn" id="lvpn"></div><div class="lvbar"><i id="lvbi"></i></div></div></div></div></div>
 <div id="dlg" class="dlg" hidden></div>
 
 <script>
@@ -301,10 +320,10 @@ if(dup.length){if(quiet){it.dup=true;pupd(it);return false}const a=await dlg(`<p
 S.recs.push({id:it.id,lo:S.cur,sbd,name:nm,made:it.made,p1:it.r.p1,p2:it.r.p2,p3:it.r.p3});await iput('im',it.id,it.blob);await iput('th',it.id,it.thb);PQ=PQ.filter(p=>p.id!==id);sv0();if(!quiet)rP();return true}
 async function psaveAll(){let ok=0,skip=0;for(const it of PQ.filter(p=>p.lo===S.cur)){if(await psave(it.id,true))ok++;else skip++}sv0();rP();msg(`Đã lưu ${ok} bài vào mục Điểm.`+(skip?` Còn ${skip} bài cần gõ họ tên, nhập mã đề hoặc xử lý trùng tên.`:''))}
 /* ---- tab Điểm ---- */
-function rD(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur),ts=rs.map(r=>tot(r,lo)).filter(t=>t!==null);
+function rD(){fillNames();const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur),ts=rs.map(r=>tot(r,lo)).filter(t=>t!==null);
 $('#st').innerHTML=rs.length?`<b>${rs.length}</b> bài · điểm trung bình <b>${ts.length?fmt(sum(ts)/ts.length):'–'}</b><br><small>Bấm vào một bài để xem ảnh bài làm, sửa tên hoặc điểm.</small>`:'Chưa có bài nào trong lô này. Sang tab Chấm bài để chụp phiếu.';
 const nc={};rs.forEach(r=>{const k=norm(r.name||'');nc[k]=(nc[k]||0)+1});
-$('#list').innerHTML=rs.slice().sort(byName).map(r=>{const t=tot(r,lo);return`<div class="rec" onclick="openDet(${r.id})"><img class="thumb" id="th${r.id}" alt=""><div style="flex:1"><b>${esc(r.name||r.sbd||'?')}</b>${r.sbd?` <small>(${esc(r.sbd)})</small>`:''}${r.name&&nc[norm(r.name)]>1?' <span class="tag p3">trùng tên</span>':''}<br><small>Mã đề ${md2(r.made)}</small></div><b style="font-size:19px">${t===null?'–':fmt(t)}</b></div>`}).join('');
+$('#list').innerHTML=rs.slice().sort(byName).map(r=>{const t=tot(r,lo);return`<div class="rec" onclick="openDet(${r.id})"><img class="thumb" id="th${r.id}" alt=""><div style="flex:1"><b>${esc(r.name||r.sbd||'')}</b>${r.sbd?` <small>(${esc(r.sbd)})</small>`:''}${r.name&&nc[norm(r.name)]>1?' <span class="tag p3">trùng tên</span>':''}<br><small>Mã đề ${md2(r.made)}</small></div><b style="font-size:19px">${t===null?'–':fmt(t)}</b></div>`}).join('');
 rs.forEach(r=>iget('th',r.id).then(b=>{const e=$('#th'+r.id);if(b&&e)e.src=URL.createObjectURL(b)}))}
 function csvOut(n,rows){const e=v=>'"'+String(v).replace(/"/g,'""')+'"';dl(n,rows.map(x=>x.map(e).join(',')).join('\r\n'))}
 function csv(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur).sort(byName),[n1,n2,n3]=lo.n,h=['Lô','Họ tên','SBD','Mã đề','Phần I','Phần II','Phần III','Tổng'];for(let i=1;i<=n1;i++)h.push('I.'+i);for(let i=1;i<=n2;i++)h.push('II.'+i);for(let i=1;i<=n3;i++)h.push('III.'+i);
@@ -337,9 +356,9 @@ function dupd(){const lo=LO(),T=TP(lo),r=det.rec,sc=score(r,lo,r.made);$('#dmax'
 $('#dpc').innerHTML=sc?`<span class="tag p1">I: ${fmt(sc.s[0])}</span><span class="tag p2">II: ${fmt(sc.s[1])}</span><span class="tag p3">III: ${fmt(sc.s[2])}</span>`:'';
 $('#dwarn').innerHTML=sc?'':`<div class="wa">⚠ Chưa có đáp án cho mã đề ${md2(r.made)}.</div>`;if(det.c)ov($('#dov'),det.c,det.H,T,{p1:r.p1,p2:r.p2,p3:r.p3,mk:det.mk},lo,r.made)}
 function dset(k,v){if(!det)return;det.rec[k]=k==='made'?(v===''?null:+v):v;if(k==='made')dupd()}
-async function dsave(){const r=det.rec,nm=r.name.trim().replace(/\s+/g,' ');if(!nm){await info('Họ và tên không được để trống.');return}if(r.made===null){await info('Cần có mã đề.');return}
+async function dsave(){const r=det.rec,nm=r.name.trim().replace(/\s+/g,' ');if(r.made===null){await info('Cần có mã đề.');return}
 const i=S.recs.findIndex(x=>x.id===det.id);S.recs[i]={...r,name:nm,sbd:/^\d+$/.test(r.sbd)?r.sbd:''};sv0();dclose()}
-async function ddel(){if(await ask(`Xóa bài của ${det.rec.name}?`)){S.recs=S.recs.filter(x=>x.id!==det.id);await delImg(det.id);sv0();dclose()}}
+async function ddel(){if(await ask(det.rec.name?`Xóa bài của ${det.rec.name}?`:'Xóa bài này?')){S.recs=S.recs.filter(x=>x.id!==det.id);await delImg(det.id);sv0();dclose()}}
 function dclose(){$('#det').hidden=true;det=null;rD()}
 /* ---- tab Phân tích ---- */
 const lv=p=>p<.4?'Khó':p<.7?'Vừa':'Dễ',bar=i=>`<div class="it"><div><b>${i.n}</b><span>${pc(i.rate)} đúng · ${lv(i.rate)}</span></div><div class="bar ${i.rate<.5?'lo':''}"><i style="width:${i.rate*100}%"></i></div><small>${esc(i.x)}</small></div>`;
@@ -352,6 +371,69 @@ for(let q=0;q<n3;q++){const w={};rs.forEach(r=>{if(!eq(r.p3[q],K3[q])){const v=r
 const m=mxs(lo),g=[ts.filter(t=>t>=.8*m),ts.filter(t=>t>=.65*m&&t<.8*m),ts.filter(t=>t>=.5*m&&t<.65*m),ts.filter(t=>t<.5*m)];
 o.innerHTML=`<div class="card"><b>${n}</b> bài · TB <b>${fmt(av(ts))}</b> · cao nhất ${fmt(Math.max(...ts))} · thấp nhất ${fmt(Math.min(...ts))}<br><small>Giỏi ${g[0].length} · Khá ${g[1].length} · Đạt ${g[2].length} · Chưa đạt ${g[3].length}</small></div>
 <div class="card"><h2>10 câu sai nhiều nhất</h2>${it.slice().sort((a,b)=>a.rate-b.rate).slice(0,10).map(bar).join('')}</div><div class="card"><details><summary style="margin:0">Xem tất cả câu</summary>${it.map(bar).join('')}</details></div>`}
-rLo();rE();
+/* ---- quét và chấm tự động bằng camera ---- */
+const LIVE={on:false,state:'idle',stream:null,n:0,stable:0,prev:null,cool:0,last:null,lc:document.createElement('canvas'),wl:null,tm:null,ac:null},SECS=[2,4,6,8],sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function secChips(){const v=S.liveSec||4;document.querySelectorAll('.secs').forEach(e=>{e.innerHTML=SECS.map(x=>`<button class="${x===v?'on':''}" onclick="setSec(${x})">${x}s</button>`).join('')})}
+function setSec(v){S.liveSec=v;sv0();secChips()}
+const lvSt=t=>{$('#lvst').textContent=t},lvCnt=()=>{$('#lvcnt').textContent=`Đã chấm ${LIVE.n} bài`};
+function beep(){try{if(LIVE.ac){const a=LIVE.ac,o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}}catch(e){}try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}}
+async function liveOpen(){
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){await info('Trình duyệt này không mở được camera trực tiếp (cần mở app bằng đường link https). Bạn vẫn có thể dùng nút Chụp thủ công hoặc Chọn nhiều ảnh.');return}
+const lo=LO();if(!Object.keys(lo.keys).length&&!await ask('Lô này chưa có đáp án nên chưa tính được điểm. Bài vẫn được lưu, khi nhập đáp án ở tab Đề thì điểm sẽ tự có. Vẫn quét?'))return;
+try{LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){await info('Không mở được camera. Hãy cho phép trình duyệt dùng camera cho trang này rồi thử lại.');return}
+const v=$('#lvv');v.srcObject=LIVE.stream;try{await v.play()}catch(e){}
+try{await LIVE.stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+try{LIVE.wl=await navigator.wakeLock.request('screen')}catch(e){}
+try{LIVE.ac=LIVE.ac||new(window.AudioContext||window.webkitAudioContext)();LIVE.ac.resume&&LIVE.ac.resume()}catch(e){}
+Object.assign(LIVE,{on:true,state:'scan',n:0,stable:0,prev:null,cool:0,last:null});
+$('#live').hidden=false;$('#lvr').hidden=true;lvCnt();secChips();lvSt('Đưa phiếu vào khung hình, giữ yên một chút…');
+if(!v.videoWidth)await new Promise(r=>{v.onloadedmetadata=r;setTimeout(r,3000)});
+liveFit();addEventListener('resize',liveFit);liveLoop()}
+function liveFit(){const v=$('#lvv'),a=$('#lva'),b=$('#lvbox'),vw=v.videoWidth||4,vh=v.videoHeight||3,k=Math.min(a.clientWidth/vw,a.clientHeight/vh),w=Math.round(vw*k),h=Math.round(vh*k);b.style.width=w+'px';b.style.height=h+'px';const o=$('#lvo');o.width=w;o.height=h}
+function liveClose(){LIVE.on=false;LIVE.state='idle';clearTimeout(LIVE.tm);removeEventListener('resize',liveFit);if(LIVE.stream)LIVE.stream.getTracks().forEach(t=>t.stop());LIVE.stream=null;$('#lvv').srcObject=null;try{LIVE.wl&&LIVE.wl.release()}catch(e){}LIVE.wl=null;$('#live').hidden=true;
+msg(LIVE.n?`Đã quét và chấm ${LIVE.n} bài, đã lưu vào mục Điểm. Sang tab Điểm để xem, sửa tên hoặc điểm.`:'Mỗi ảnh một phiếu (phiếu nửa tờ thì chụp từng nửa). Đặt phiếu phẳng, thấy đủ các ô vuông đen ở góc, đủ sáng.');secChips()}
+async function liveLoop(){while(LIVE.on){try{await liveStep()}catch(e){console.error(e);LIVE.state='scan'}await sleep(LIVE.state==='scan'?80:250)}}
+async function liveStep(){
+if(LIVE.state!=='scan'||Date.now()<LIVE.cool)return;
+const v=$('#lvv');if(v.readyState<2||!v.videoWidth)return;
+const lo=LO(),T=TP(lo),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1200/Math.max(vw,vh)),c=LIVE.lc;
+c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
+let g=null;try{g=locate(prep(c),T)}catch(e){}
+const o=$('#lvo'),x=o.getContext('2d');x.clearRect(0,0,o.width,o.height);
+if(!g||g.nm<Math.max(4,g.tot-3)){LIVE.stable=0;LIVE.prev=null;if(!LIVE.hold)lvSt('Đưa phiếu vào khung hình, thấy đủ 4 ô vuông đen ở góc…');return}
+const pts=T.cn.map(p=>{const q=px(g.H,p[0],p[1]);return[q[0]/c.width,q[1]/c.height]});
+let mv=1;if(LIVE.prev)mv=Math.max(...pts.map((p,i)=>Math.hypot(p[0]-LIVE.prev[i][0],p[1]-LIVE.prev[i][1])));
+LIVE.prev=pts;LIVE.stable=mv<.012?LIVE.stable+1:1;
+const ready=LIVE.stable>=3,col=ready?'#3fcf86':'#f2c46a';x.strokeStyle=col;x.lineWidth=5;x.lineJoin='round';x.beginPath();[0,1,3,2].forEach((k,i)=>{const p=pts[k];i?x.lineTo(p[0]*o.width,p[1]*o.height):x.moveTo(p[0]*o.width,p[1]*o.height)});x.closePath();x.stroke();
+if(!ready){LIVE.hold=false;lvSt('Đã thấy phiếu, giữ yên máy…');return}
+await liveCapture()}
+function liveBack(m,ms){LIVE.state='scan';LIVE.stable=0;LIVE.prev=null;LIVE.cool=Date.now()+ms;LIVE.hold=true;lvSt(m)}
+function liveSame(r){const L=LIVE.last;if(!L||L.lo!==S.cur||r.made!==L.made)return false;const dg=/^\d+$/;if(dg.test(r.sbd)&&dg.test(L.sbd)&&r.sbd!==L.sbd)return false;
+const a=r.p1+r.p2,b=L.k;if(!a.replace(/-/g,'').length)return false;let d=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i])d++;return d<=3}
+async function liveCapture(){
+LIVE.state='busy';lvSt('Đang chấm…');await sleep(10);
+const lo=LO(),T=TP(lo),v=$('#lvv'),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1500/Math.max(vw,vh)),c=document.createElement('canvas');
+c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
+let a;try{a=analyze(c,T)}catch(e){return liveBack('Chưa đọc rõ, giữ yên phiếu…',500)}
+const{g,r}=a;
+if(g.nm<g.tot-2)return liveBack(`Chỉ thấy ${g.nm}/${g.tot} ô định vị. Kiểm tra phiếu có bị che hoặc cắt góc không.`,900);
+if(r.made===null)return liveBack('Chưa đọc được mã đề. Kiểm tra phiếu đã tô mã đề chưa, hoặc dùng Chụp thủ công để nhập tay.',1500);
+if(liveSame(r))return liveBack('Bài này vừa chấm xong. Đưa bài khác vào khung.',1200);
+const it={name:'',sbd:r.sbd};autoName(it,lo);const sbd=/^\d+$/.test(it.sbd)?it.sbd:'';
+const blob=await blobOf(c,.7),thb=await blobOf(thumb(c),.6);if(!LIVE.on)return;
+let rep=false;if(sbd)for(const d of S.recs.filter(x=>x.lo===S.cur&&x.sbd===sbd)){S.recs=S.recs.filter(x=>x.id!==d.id);await delImg(d.id);rep=true}
+const id=Date.now()*100+(LIVE.n%100);S.recs.push({id,lo:S.cur,sbd,name:it.name||'',made:r.made,p1:r.p1,p2:r.p2,p3:r.p3});await iput('im',id,blob);await iput('th',id,thb);sv0();
+LIVE.n++;LIVE.last={lo:S.cur,made:r.made,sbd:r.sbd,k:r.p1+r.p2};lvCnt();beep();
+liveShow(c,g,r,{name:it.name,sbd},rep)}
+function liveShow(c,g,r,rec,rep){
+const lo=LO(),T=TP(lo),sc=score(r,lo,r.made),mx=mxs(lo),w=warns(r,lo,r.made,g.nm,g.tot),sec=S.liveSec||4;
+ov($('#lvrc'),c,g.H,T,r,lo,r.made);
+$('#lvpn').innerHTML=`<div class="lvsc ${sc?(sc.t>=.8*mx?'g':sc.t<.5*mx?'l':''):''}"><b>${sc?fmt(sc.t):'–'}</b><small>/ ${fmt(mx)}</small></div><div class="lvin"><div class="lvnm">${rec.name?esc(rec.name):''}${rec.sbd?` <small>SBD ${esc(rec.sbd)}</small>`:''}<small>${rec.name||rec.sbd?' · ':''}Mã đề ${md2(r.made)}</small></div><div class="lvok">✓ ${rep?'Đã cập nhật bài cũ cùng số báo danh':'Đã lưu vào mục Điểm'}</div>${w.slice(0,2).map(t=>`<div class="lvw">⚠ ${esc(t)}</div>`).join('')}</div>`;
+$('#lvr').hidden=false;const bi=$('#lvbi');bi.style.transition='none';bi.style.width='100%';void bi.offsetWidth;bi.style.transition=`width ${sec}s linear`;bi.style.width='0';
+LIVE.state='show';lvSt(`Đã chấm bài thứ ${LIVE.n}. Sau ${sec} giây máy tự quét bài tiếp theo.`);clearTimeout(LIVE.tm);LIVE.tm=setTimeout(liveSkip,sec*1000)}
+function liveSkip(){if(LIVE.state!=='show')return;clearTimeout(LIVE.tm);$('#lvr').hidden=true;LIVE.state='scan';LIVE.stable=0;LIVE.prev=null;LIVE.cool=Date.now()+500;LIVE.hold=false;lvSt('Đưa bài tiếp theo vào khung hình…')}
+/* điền tên cho bài chưa có tên khi danh sách lớp có số báo danh tương ứng */
+function fillNames(){const lo=LO();let ch=false;S.recs.forEach(r=>{if(r.lo===S.cur&&!r.name&&r.sbd){const f=rfind(lo,r.sbd);if(f){r.name=f.name;ch=true}}});if(ch)sv0()}
+rLo();rE();secChips();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
