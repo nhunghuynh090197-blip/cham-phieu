@@ -395,11 +395,11 @@ async function liveTorch(){try{LIVE.torch=!LIVE.torch;await LIVE.stream.getVideo
 function liveFit(){const v=$('#lvv'),a=$('#lva'),b=$('#lvbox'),vw=v.videoWidth||4,vh=v.videoHeight||3,k=Math.min(a.clientWidth/vw,a.clientHeight/vh),w=Math.round(vw*k),h=Math.round(vh*k);b.style.width=w+'px';b.style.height=h+'px';const o=$('#lvo');o.width=w;o.height=h}
 function liveClose(){LIVE.on=false;LIVE.state='idle';clearTimeout(LIVE.tm);removeEventListener('resize',liveFit);if(LIVE.stream)LIVE.stream.getTracks().forEach(t=>t.stop());LIVE.stream=null;$('#lvv').srcObject=null;try{LIVE.wl&&LIVE.wl.release()}catch(e){}LIVE.wl=null;$('#live').hidden=true;
 msg(LIVE.n?`Đã quét và chấm ${LIVE.n} bài, đã lưu vào mục Điểm. Sang tab Điểm để xem, sửa tên hoặc điểm.`:'Mỗi ảnh một phiếu (phiếu nửa tờ thì chụp từng nửa). Đặt phiếu phẳng, thấy đủ các ô vuông đen ở góc, đủ sáng.');secChips()}
-async function liveLoop(){while(LIVE.on){try{await liveStep()}catch(e){console.error(e);LIVE.state='scan'}await sleep(LIVE.state==='scan'?80:250)}}
+async function liveLoop(){while(LIVE.on){try{await liveStep()}catch(e){console.error(e);LIVE.state='scan'}await sleep(LIVE.state==='scan'?30:200)}}
 async function liveStep(){
 if(LIVE.state!=='scan'||Date.now()<LIVE.cool)return;
 const v=$('#lvv');if(v.readyState<2||!v.videoWidth)return;
-const lo=LO(),T=TP(lo),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1000/Math.max(vw,vh)),c=LIVE.lc;
+const lo=LO(),T=TP(lo),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1100/Math.max(vw,vh)),c=LIVE.lc;
 c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
 let g=null,P=null;try{P=prep(c);g=locate(P,T)}catch(e){}
 const o=$('#lvo'),x=o.getContext('2d');x.clearRect(0,0,o.width,o.height);
@@ -410,19 +410,19 @@ let mv=1;if(LIVE.prev)mv=Math.max(...pts.map((p,i)=>Math.hypot(p[0]-LIVE.prev[i]
 LIVE.prev=pts;LIVE.stable=mv<.02?LIVE.stable+1:1;LIVE.seen=(LIVE.seen||0)+1;
 const ready=LIVE.stable>=2||LIVE.seen>=6,col=ready?'#3fcf86':'#f2c46a';x.strokeStyle=col;x.lineWidth=5;x.lineJoin='round';x.beginPath();[0,1,3,2].forEach((k,i)=>{const p=pts[k];i?x.lineTo(p[0]*o.width,p[1]*o.height):x.moveTo(p[0]*o.width,p[1]*o.height)});x.closePath();x.stroke();
 if(!ready){LIVE.hold=false;lvSt('Đã thấy phiếu, giữ yên máy…');return}
-await liveCapture()}
+await liveCapture(c,P,g)}
 function liveBack(m,ms){LIVE.state='scan';LIVE.stable=0;LIVE.prev=null;LIVE.cool=Date.now()+ms;LIVE.hold=true;lvSt(m)}
 function liveSame(r){const L=LIVE.last;if(!L||L.lo!==S.cur||r.made!==L.made)return false;const dg=/^\d+$/;if(dg.test(r.sbd)&&dg.test(L.sbd)&&r.sbd!==L.sbd)return false;
 const a=r.p1+r.p2,b=L.k;if(!a.replace(/-/g,'').length)return false;let d=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i])d++;return d<=3}
-async function liveCapture(){
+const cloneCv=c=>{const o=document.createElement('canvas');o.width=c.width;o.height=c.height;o.getContext('2d').drawImage(c,0,0);return o};
+async function liveCapture(c0,P0,g0){
 LIVE.state='busy';LIVE.seen=0;const lo=LO(),T=TP(lo),v=$('#lvv');let best=null,bq=-1e9;
-for(let k=0;k<4&&LIVE.on;k++){
-lvSt(k?`Đang đọc lại lần ${k+1}/4…`:'Đang chấm…');await sleep(k?250:10);
-const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1500/Math.max(vw,vh)),c=document.createElement('canvas');c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
-let a;try{a=analyze(c,T)}catch(e){continue}
-const bad=(a.r.sbd.match(/[-*]/g)||[]).length,q=(a.r.made!==null?1000:0)+a.g.nm*10-bad;
-if(q>bq){bq=q;best={c,g:a.g,r:a.r}}
-if(a.r.made!==null&&a.g.nm>=a.g.tot-1&&!bad)break}
+const take=(c,g,r)=>{const q=(r.made!==null?1000:0)+g.nm*10;if(q>bq){bq=q;best={c:cloneCv(c),g,r}}};
+lvSt('Đang chấm…');try{take(c0,g0,read(P0,g0.H,T))}catch(e){}
+for(let k=1;k<3&&LIVE.on&&(!best||best.r.made===null||best.g.nm<best.g.tot-2);k++){
+lvSt(`Đang đọc lại lần ${k+1}/3…`);await sleep(60);
+const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1100/Math.max(vw,vh)),c=document.createElement('canvas');c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
+try{const a=analyze(c,T);take(c,a.g,a.r)}catch(e){}}
 if(!LIVE.on)return;
 if(!best)return liveBack('Chưa đọc rõ, giữ yên phiếu…',500);
 const{c,g,r}=best;
@@ -430,7 +430,7 @@ if(g.nm<g.tot-2)return liveBack(`Chỉ thấy ${g.nm}/${g.tot} ô định vị. 
 if(r.made===null){const ks=Object.keys(lo.keys);if(ks.length===1)r.made=+ks[0]}
 if(r.made!==null&&liveSame(r))return liveBack('Bài này vừa chấm xong. Đưa bài khác vào khung.',1200);
 const it={name:'',sbd:r.sbd};autoName(it,lo);const sbd=/^\d+$/.test(it.sbd)?it.sbd:'';
-const blob=await blobOf(c,.7),thb=await blobOf(thumb(c),.6);if(!LIVE.on)return;
+const blob=await blobOf(c,.78),thb=await blobOf(thumb(c),.6);if(!LIVE.on)return;
 let rp=false;if(sbd)for(const d of S.recs.filter(x=>x.lo===S.cur&&x.sbd===sbd)){S.recs=S.recs.filter(x=>x.id!==d.id);await delImg(d.id);rp=true}
 const id=Date.now()*100+(LIVE.n%100);S.recs.push({id,lo:S.cur,sbd,name:it.name||'',made:r.made,p1:r.p1,p2:r.p2,p3:r.p3});await iput('im',id,blob);await iput('th',id,thb);sv0();
 LIVE.n++;if(r.made!==null)LIVE.last={lo:S.cur,made:r.made,sbd:r.sbd,k:r.p1+r.p2};lvCnt();beep();
