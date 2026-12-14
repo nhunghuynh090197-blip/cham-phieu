@@ -57,6 +57,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 .lvsc{flex:none;min-width:92px;text-align:center;border:5px solid var(--ac,#0e7c86);border-radius:18px;padding:4px 8px;line-height:1.05}.lvsc b{font-size:40px;display:block}.lvsc small{color:#cfe3e5;font-size:13px}.lvsc.g{border-color:#3fcf86}.lvsc.l{border-color:#ff8f86}
 .lvin{min-width:0;font-size:14px}.lvnm{font-weight:700;font-size:16px;overflow-wrap:anywhere}.lvnm small{color:#cfe3e5;font-weight:400}.lvok{color:#6fe3a3;margin-top:2px}.lvw{color:#f2c46a;font-size:13px;margin-top:2px}
 .lvbar{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.2)}.lvbar i{display:block;height:100%;width:100%;background:#4cc9d3}
+.lvch{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.lvch button{width:auto;min-width:48px;padding:8px 12px;margin:0}
 .lvhint{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:12px;opacity:.8;pointer-events:none}
 </style></head><body>
 <div class="hd"><svg viewBox="0 0 40 40"><rect x="7" y="3" width="26" height="34" rx="5" fill="#fff"/><g fill="none" stroke="#12343b" stroke-width="2"><circle cx="15" cy="12" r="2.6"/><circle cx="25" cy="12" r="2.6"/><circle cx="15" cy="20" r="2.6"/><circle cx="25" cy="28" r="2.6"/><circle cx="15" cy="28" r="2.6"/></g><circle cx="25" cy="20" r="2.6" fill="#0e7c86"/></svg><div><b>OKE</b><small>Chấm trắc nghiệm bằng điện thoại · miễn phí</small></div></div>
@@ -111,7 +112,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div class="row"><button onclick="dsave()">Lưu thay đổi</button><button class="alt" onclick="document.getElementById('dow').classList.toggle('z')">Phóng to ảnh</button></div><div class="row"><button class="alt dg" onclick="ddel()">Xóa bài này</button></div>
 <small>Xanh lá: tô đúng. Đỏ: tô sai. Viền xanh dương: đáp án đúng. Vàng: số báo danh, mã đề.</small></div>
 <p id="dmsg" class="wa"></p><div class="ovw" id="dow"><canvas id="dov"></canvas></div></div>
-<div id="live" hidden><div class="lvtop" id="lvtop"><button class="alt" onclick="liveClose()">‹ Xong</button><div class="lvcnt" id="lvcnt"></div><div class="lvsec"><span>Hiện điểm</span><div class="chips secs"></div></div></div>
+<div id="live" hidden><div class="lvtop" id="lvtop"><button class="alt" onclick="liveClose()">‹ Xong</button><button class="alt" id="lvtorch" hidden onclick="liveTorch()">💡 Đèn</button><div class="lvcnt" id="lvcnt"></div><div class="lvsec"><span>Hiện điểm</span><div class="chips secs"></div></div></div>
 <div class="lvst" id="lvst"></div>
 <div id="lva"><div id="lvbox"><video id="lvv" playsinline muted autoplay></video><canvas id="lvo"></canvas><div id="lvr" hidden onclick="liveSkip()"><canvas id="lvrc"></canvas><div class="lvhint">Chạm vào ảnh để quét bài tiếp theo ngay</div><div class="lvpn" id="lvpn"></div><div class="lvbar"><i id="lvbi"></i></div></div></div></div></div>
 <div id="dlg" class="dlg" hidden></div>
@@ -138,7 +139,7 @@ const dlg=h=>new Promise(ok=>{const d=$('#dlg');d.innerHTML='<div class="bx">'+h
 const ask=m=>dlg(`<p>${esc(m)}</p><div class="row"><button class="alt" onclick="_dk(false)">Hủy</button><button onclick="_dk(true)">Đồng ý</button></div>`),info=m=>dlg(`<p>${esc(m)}</p><button onclick="_dk(1)">OK</button>`),
 inp=(t,v)=>dlg(`<p>${esc(t)}</p><input id="dli" value="${esc(v||'')}"><div class="row"><button class="alt" onclick="_dk(null)">Hủy</button><button onclick="_dk(document.getElementById('dli').value)">OK</button></div>`);
 const kp1=s=>String(s||'').toUpperCase().replace(/[^ABCD?]/g,''),kp2=s=>String(s||'').toUpperCase().replace(/Đ/g,'D').replace(/[^DS?]/g,''),kp3=s=>String(s||'').trim().split(/[\s;]+/).filter(Boolean);
-const fmt=n=>(Math.round(n*100)/100).toString().replace('.',','),pc=x=>Math.round(x*100)+'%',sum=a=>a.reduce((x,y)=>x+y,0),md2=n=>String(n).padStart(2,'0'),norm=s=>String(s).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
+const fmt=n=>(Math.round(n*100)/100).toString().replace('.',','),pc=x=>Math.round(x*100)+'%',sum=a=>a.reduce((x,y)=>x+y,0),md2=n=>n===null||n===undefined||isNaN(n)?'':String(n).padStart(2,'0'),norm=s=>String(s).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 const mxs=lo=>sum(lo.pp.map((p,i)=>p*lo.n[i])),num=s=>s&&s!=='*'?parseFloat(String(s).replace(',','.')):NaN,eq=(a,b)=>{const x=num(a),y=num(b);return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<1e-9};
 /* ---- xử lý ảnh ---- */
 function prep(c){const w=c.width,h=c.height,im=c.getContext('2d').getImageData(0,0,w,h),q=im.data,n=w*h,g=new Uint8Array(n);
@@ -187,7 +188,7 @@ if(o.length>1){o.sort((x,y)=>v[y]-v[x]);if(v[o[0]]>=.7&&v[o[0]]-v[o[1]]>=.2){mk.
 else if(!o.length&&a.length>1&&P.d2){const w=a.map(p=>rat(P,H,p[0],p[1],T.rs,P.d2)),z=w.map((_,i)=>i).sort((x,y)=>w[y]-w[x]);if(w[z[0]]>=.35&&w[z[0]]-w[z[1]]>=.25){mk.soft++;o=[z[0]]}}
 if(keep)o.forEach(i=>keep.push(a[i]));return o},one=(a,keep)=>{const o=on(a,keep);return o.length===1?o[0]:o.length?'*':-1};
 let sbd=T.sbd.map(c=>{const v=one(c,mk.id);return v===-1?'-':v}).join('');if(/^-+$/.test(sbd))sbd='';
-const md=T.md.map(c=>one(c,mk.id)),made=md.every(v=>typeof v==='number')?+md.join(''):null;
+const md=T.md.map(c=>one(c,mk.id)),made=md.every(v=>typeof v==='number'&&v>=0)?+md.join(''):null;
 const p1=T.p1.map(q=>{const v=one(q);return v===-1?'-':v==='*'?'*':'ABCD'[v]}).join('');
 const p2=T.p2.map(q=>q.map(it=>{const o=on(it);return o.length?o.length>1?'*':'DS'[o[0]]:'-'}).join('')).join('');
 const p3=T.p3.map((q,i)=>{const k=mk.p3[i]=[],ms=on([q.m],k).length>0,cm=one(q.c,k);let s='',bad=cm==='*';
@@ -323,7 +324,7 @@ async function psaveAll(){let ok=0,skip=0;for(const it of PQ.filter(p=>p.lo===S.
 function rD(){fillNames();const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur),ts=rs.map(r=>tot(r,lo)).filter(t=>t!==null);
 $('#st').innerHTML=rs.length?`<b>${rs.length}</b> bài · điểm trung bình <b>${ts.length?fmt(sum(ts)/ts.length):'–'}</b><br><small>Bấm vào một bài để xem ảnh bài làm, sửa tên hoặc điểm.</small>`:'Chưa có bài nào trong lô này. Sang tab Chấm bài để chụp phiếu.';
 const nc={};rs.forEach(r=>{const k=norm(r.name||'');nc[k]=(nc[k]||0)+1});
-$('#list').innerHTML=rs.slice().sort(byName).map(r=>{const t=tot(r,lo);return`<div class="rec" onclick="openDet(${r.id})"><img class="thumb" id="th${r.id}" alt=""><div style="flex:1"><b>${esc(r.name||r.sbd||'')}</b>${r.sbd?` <small>(${esc(r.sbd)})</small>`:''}${r.name&&nc[norm(r.name)]>1?' <span class="tag p3">trùng tên</span>':''}<br><small>Mã đề ${md2(r.made)}</small></div><b style="font-size:19px">${t===null?'–':fmt(t)}</b></div>`}).join('');
+$('#list').innerHTML=rs.slice().sort(byName).map(r=>{const t=tot(r,lo);return`<div class="rec" onclick="openDet(${r.id})"><img class="thumb" id="th${r.id}" alt=""><div style="flex:1"><b>${esc(r.name||r.sbd||'')}</b>${r.sbd?` <small>(${esc(r.sbd)})</small>`:''}${r.name&&nc[norm(r.name)]>1?' <span class="tag p3">trùng tên</span>':''}<br><small>${r.made===null||r.made===undefined||isNaN(r.made)?'Chưa rõ mã đề':'Mã đề '+md2(r.made)}</small></div><b style="font-size:19px">${t===null?'–':fmt(t)}</b></div>`}).join('');
 rs.forEach(r=>iget('th',r.id).then(b=>{const e=$('#th'+r.id);if(b&&e)e.src=URL.createObjectURL(b)}))}
 function csvOut(n,rows){const e=v=>'"'+String(v).replace(/"/g,'""')+'"';dl(n,rows.map(x=>x.map(e).join(',')).join('\r\n'))}
 function csv(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur).sort(byName),[n1,n2,n3]=lo.n,h=['Lô','Họ tên','SBD','Mã đề','Phần I','Phần II','Phần III','Tổng'];for(let i=1;i<=n1;i++)h.push('I.'+i);for(let i=1;i<=n2;i++)h.push('II.'+i);for(let i=1;i<=n3;i++)h.push('III.'+i);
@@ -362,7 +363,7 @@ async function ddel(){if(await ask(det.rec.name?`Xóa bài của ${det.rec.name}
 function dclose(){$('#det').hidden=true;det=null;rD()}
 /* ---- tab Phân tích ---- */
 const lv=p=>p<.4?'Khó':p<.7?'Vừa':'Dễ',bar=i=>`<div class="it"><div><b>${i.n}</b><span>${pc(i.rate)} đúng · ${lv(i.rate)}</span></div><div class="bar ${i.rate<.5?'lo':''}"><i style="width:${i.rate*100}%"></i></div><small>${esc(i.x)}</small></div>`;
-function rA(){const lo=LO(),ms=[...new Set(S.recs.filter(r=>r.lo===S.cur).map(r=>r.made))].sort((a,b)=>a-b),s=$('#amd'),v=s.value;s.innerHTML=ms.map(m=>`<option value="${m}">${md2(m)}</option>`).join('');if(ms.map(String).includes(v))s.value=v;
+function rA(){const lo=LO(),ms=[...new Set(S.recs.filter(r=>r.lo===S.cur&&r.made!==null&&!isNaN(r.made)).map(r=>r.made))].sort((a,b)=>a-b),s=$('#amd'),v=s.value;s.innerHTML=ms.map(m=>`<option value="${m}">${md2(m)}</option>`).join('');if(ms.map(String).includes(v))s.value=v;
 const md=+s.value,o=$('#an'),rs=S.recs.filter(r=>r.lo===S.cur&&r.made===md),k=lo.keys[md];if(!rs.length||!k){o.innerHTML='<div class="card mu">Chưa có bài nào (hoặc chưa nhập đáp án) cho mã đề này. Nếu đề được trộn, hãy xem từng mã đề riêng.</div>';return}
 const sc=rs.map(r=>score(r,lo)),n=rs.length,ts=sc.map(s=>s.t),av=a=>sum(a)/a.length,K1=kp1(k.p1),K2=kp2(k.p2),K3=kp3(k.p3),it=[],[n1,n2,n3]=lo.n;
 for(let q=0;q<n1;q++){const w={};rs.forEach(r=>{if(r.p1[q]!==K1[q])w[r.p1[q]]=(w[r.p1[q]]||0)+1});const t=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];it.push({n:'Phần I · Câu '+(q+1),rate:av(sc.map(s=>s.c1[q])),x:'Đáp án '+(K1[q]||'?')+(t?` · nhiều em chọn ${t[0]==='-'?'bỏ trống':t[0]} (${pc(t[1]/n)})`:'')})}
@@ -383,12 +384,14 @@ const lo=LO();if(!Object.keys(lo.keys).length&&!await ask('Lô này chưa có đ
 try{LIVE.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){await info('Không mở được camera. Hãy cho phép trình duyệt dùng camera cho trang này rồi thử lại.');return}
 const v=$('#lvv');v.srcObject=LIVE.stream;try{await v.play()}catch(e){}
 try{await LIVE.stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+try{const cp=LIVE.stream.getVideoTracks()[0].getCapabilities();$('#lvtorch').hidden=!(cp&&cp.torch)}catch(e){$('#lvtorch').hidden=true}LIVE.torch=false;
 try{LIVE.wl=await navigator.wakeLock.request('screen')}catch(e){}
 try{LIVE.ac=LIVE.ac||new(window.AudioContext||window.webkitAudioContext)();LIVE.ac.resume&&LIVE.ac.resume()}catch(e){}
 Object.assign(LIVE,{on:true,state:'scan',n:0,stable:0,prev:null,cool:0,last:null});
 $('#live').hidden=false;$('#lvr').hidden=true;lvCnt();secChips();lvSt('Đưa phiếu vào khung hình, giữ yên một chút…');
 if(!v.videoWidth)await new Promise(r=>{v.onloadedmetadata=r;setTimeout(r,3000)});
 liveFit();addEventListener('resize',liveFit);liveLoop()}
+async function liveTorch(){try{LIVE.torch=!LIVE.torch;await LIVE.stream.getVideoTracks()[0].applyConstraints({advanced:[{torch:LIVE.torch}]});$('#lvtorch').textContent=LIVE.torch?'💡 Tắt đèn':'💡 Đèn'}catch(e){LIVE.torch=false}}
 function liveFit(){const v=$('#lvv'),a=$('#lva'),b=$('#lvbox'),vw=v.videoWidth||4,vh=v.videoHeight||3,k=Math.min(a.clientWidth/vw,a.clientHeight/vh),w=Math.round(vw*k),h=Math.round(vh*k);b.style.width=w+'px';b.style.height=h+'px';const o=$('#lvo');o.width=w;o.height=h}
 function liveClose(){LIVE.on=false;LIVE.state='idle';clearTimeout(LIVE.tm);removeEventListener('resize',liveFit);if(LIVE.stream)LIVE.stream.getTracks().forEach(t=>t.stop());LIVE.stream=null;$('#lvv').srcObject=null;try{LIVE.wl&&LIVE.wl.release()}catch(e){}LIVE.wl=null;$('#live').hidden=true;
 msg(LIVE.n?`Đã quét và chấm ${LIVE.n} bài, đã lưu vào mục Điểm. Sang tab Điểm để xem, sửa tên hoặc điểm.`:'Mỗi ảnh một phiếu (phiếu nửa tờ thì chụp từng nửa). Đặt phiếu phẳng, thấy đủ các ô vuông đen ở góc, đủ sáng.');secChips()}
@@ -396,41 +399,50 @@ async function liveLoop(){while(LIVE.on){try{await liveStep()}catch(e){console.e
 async function liveStep(){
 if(LIVE.state!=='scan'||Date.now()<LIVE.cool)return;
 const v=$('#lvv');if(v.readyState<2||!v.videoWidth)return;
-const lo=LO(),T=TP(lo),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1200/Math.max(vw,vh)),c=LIVE.lc;
+const lo=LO(),T=TP(lo),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1000/Math.max(vw,vh)),c=LIVE.lc;
 c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
-let g=null;try{g=locate(prep(c),T)}catch(e){}
+let g=null,P=null;try{P=prep(c);g=locate(P,T)}catch(e){}
 const o=$('#lvo'),x=o.getContext('2d');x.clearRect(0,0,o.width,o.height);
-if(!g||g.nm<Math.max(4,g.tot-3)){LIVE.stable=0;LIVE.prev=null;if(!LIVE.hold)lvSt('Đưa phiếu vào khung hình, thấy đủ 4 ô vuông đen ở góc…');return}
+if(!g||g.nm<Math.max(4,g.tot-4)){LIVE.stable=0;LIVE.seen=0;LIVE.prev=null;
+if(!LIVE.hold){let m=255,n=0,t=0;if(P){const q=P.im.data;for(let i=1;i<q.length;i+=244){t+=q[i];n++}m=n?t/n:255}lvSt(m<75?'Thiếu sáng nên khó nhận. Bấm nút 💡 Đèn hoặc chiếu thêm đèn lên phiếu.':'Đưa phiếu vào khung hình, thấy đủ các ô vuông đen ở 4 góc…')}return}
 const pts=T.cn.map(p=>{const q=px(g.H,p[0],p[1]);return[q[0]/c.width,q[1]/c.height]});
 let mv=1;if(LIVE.prev)mv=Math.max(...pts.map((p,i)=>Math.hypot(p[0]-LIVE.prev[i][0],p[1]-LIVE.prev[i][1])));
-LIVE.prev=pts;LIVE.stable=mv<.012?LIVE.stable+1:1;
-const ready=LIVE.stable>=3,col=ready?'#3fcf86':'#f2c46a';x.strokeStyle=col;x.lineWidth=5;x.lineJoin='round';x.beginPath();[0,1,3,2].forEach((k,i)=>{const p=pts[k];i?x.lineTo(p[0]*o.width,p[1]*o.height):x.moveTo(p[0]*o.width,p[1]*o.height)});x.closePath();x.stroke();
+LIVE.prev=pts;LIVE.stable=mv<.02?LIVE.stable+1:1;LIVE.seen=(LIVE.seen||0)+1;
+const ready=LIVE.stable>=2||LIVE.seen>=6,col=ready?'#3fcf86':'#f2c46a';x.strokeStyle=col;x.lineWidth=5;x.lineJoin='round';x.beginPath();[0,1,3,2].forEach((k,i)=>{const p=pts[k];i?x.lineTo(p[0]*o.width,p[1]*o.height):x.moveTo(p[0]*o.width,p[1]*o.height)});x.closePath();x.stroke();
 if(!ready){LIVE.hold=false;lvSt('Đã thấy phiếu, giữ yên máy…');return}
 await liveCapture()}
 function liveBack(m,ms){LIVE.state='scan';LIVE.stable=0;LIVE.prev=null;LIVE.cool=Date.now()+ms;LIVE.hold=true;lvSt(m)}
 function liveSame(r){const L=LIVE.last;if(!L||L.lo!==S.cur||r.made!==L.made)return false;const dg=/^\d+$/;if(dg.test(r.sbd)&&dg.test(L.sbd)&&r.sbd!==L.sbd)return false;
 const a=r.p1+r.p2,b=L.k;if(!a.replace(/-/g,'').length)return false;let d=0;for(let i=0;i<Math.max(a.length,b.length);i++)if(a[i]!==b[i])d++;return d<=3}
 async function liveCapture(){
-LIVE.state='busy';lvSt('Đang chấm…');await sleep(10);
-const lo=LO(),T=TP(lo),v=$('#lvv'),vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1500/Math.max(vw,vh)),c=document.createElement('canvas');
-c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
-let a;try{a=analyze(c,T)}catch(e){return liveBack('Chưa đọc rõ, giữ yên phiếu…',500)}
-const{g,r}=a;
-if(g.nm<g.tot-2)return liveBack(`Chỉ thấy ${g.nm}/${g.tot} ô định vị. Kiểm tra phiếu có bị che hoặc cắt góc không.`,900);
-if(r.made===null)return liveBack('Chưa đọc được mã đề. Kiểm tra phiếu đã tô mã đề chưa, hoặc dùng Chụp thủ công để nhập tay.',1500);
-if(liveSame(r))return liveBack('Bài này vừa chấm xong. Đưa bài khác vào khung.',1200);
+LIVE.state='busy';LIVE.seen=0;const lo=LO(),T=TP(lo),v=$('#lvv');let best=null,bq=-1e9;
+for(let k=0;k<4&&LIVE.on;k++){
+lvSt(k?`Đang đọc lại lần ${k+1}/4…`:'Đang chấm…');await sleep(k?250:10);
+const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(1,1500/Math.max(vw,vh)),c=document.createElement('canvas');c.width=Math.round(vw*s);c.height=Math.round(vh*s);c.getContext('2d',{willReadFrequently:true}).drawImage(v,0,0,c.width,c.height);
+let a;try{a=analyze(c,T)}catch(e){continue}
+const bad=(a.r.sbd.match(/[-*]/g)||[]).length,q=(a.r.made!==null?1000:0)+a.g.nm*10-bad;
+if(q>bq){bq=q;best={c,g:a.g,r:a.r}}
+if(a.r.made!==null&&a.g.nm>=a.g.tot-1&&!bad)break}
+if(!LIVE.on)return;
+if(!best)return liveBack('Chưa đọc rõ, giữ yên phiếu…',500);
+const{c,g,r}=best;
+if(g.nm<g.tot-2)return liveBack(`Chỉ thấy ${g.nm}/${g.tot} ô định vị. Kiểm tra phiếu có bị che, cắt góc hoặc thiếu sáng không.`,900);
+if(r.made===null){const ks=Object.keys(lo.keys);if(ks.length===1)r.made=+ks[0]}
+if(r.made!==null&&liveSame(r))return liveBack('Bài này vừa chấm xong. Đưa bài khác vào khung.',1200);
 const it={name:'',sbd:r.sbd};autoName(it,lo);const sbd=/^\d+$/.test(it.sbd)?it.sbd:'';
 const blob=await blobOf(c,.7),thb=await blobOf(thumb(c),.6);if(!LIVE.on)return;
-let rep=false;if(sbd)for(const d of S.recs.filter(x=>x.lo===S.cur&&x.sbd===sbd)){S.recs=S.recs.filter(x=>x.id!==d.id);await delImg(d.id);rep=true}
+let rp=false;if(sbd)for(const d of S.recs.filter(x=>x.lo===S.cur&&x.sbd===sbd)){S.recs=S.recs.filter(x=>x.id!==d.id);await delImg(d.id);rp=true}
 const id=Date.now()*100+(LIVE.n%100);S.recs.push({id,lo:S.cur,sbd,name:it.name||'',made:r.made,p1:r.p1,p2:r.p2,p3:r.p3});await iput('im',id,blob);await iput('th',id,thb);sv0();
-LIVE.n++;LIVE.last={lo:S.cur,made:r.made,sbd:r.sbd,k:r.p1+r.p2};lvCnt();beep();
-liveShow(c,g,r,{name:it.name,sbd},rep)}
-function liveShow(c,g,r,rec,rep){
-const lo=LO(),T=TP(lo),sc=score(r,lo,r.made),mx=mxs(lo),w=warns(r,lo,r.made,g.nm,g.tot),sec=S.liveSec||4;
-ov($('#lvrc'),c,g.H,T,r,lo,r.made);
-$('#lvpn').innerHTML=`<div class="lvsc ${sc?(sc.t>=.8*mx?'g':sc.t<.5*mx?'l':''):''}"><b>${sc?fmt(sc.t):'–'}</b><small>/ ${fmt(mx)}</small></div><div class="lvin"><div class="lvnm">${rec.name?esc(rec.name):''}${rec.sbd?` <small>SBD ${esc(rec.sbd)}</small>`:''}<small>${rec.name||rec.sbd?' · ':''}Mã đề ${md2(r.made)}</small></div><div class="lvok">✓ ${rep?'Đã cập nhật bài cũ cùng số báo danh':'Đã lưu vào mục Điểm'}</div>${w.slice(0,2).map(t=>`<div class="lvw">⚠ ${esc(t)}</div>`).join('')}</div>`;
-$('#lvr').hidden=false;const bi=$('#lvbi');bi.style.transition='none';bi.style.width='100%';void bi.offsetWidth;bi.style.transition=`width ${sec}s linear`;bi.style.width='0';
-LIVE.state='show';lvSt(`Đã chấm bài thứ ${LIVE.n}. Sau ${sec} giây máy tự quét bài tiếp theo.`);clearTimeout(LIVE.tm);LIVE.tm=setTimeout(liveSkip,sec*1000)}
+LIVE.n++;if(r.made!==null)LIVE.last={lo:S.cur,made:r.made,sbd:r.sbd,k:r.p1+r.p2};lvCnt();beep();
+LIVE.cur={c,g,r,rec:{name:it.name,sbd},rep:rp,id};liveShow()}
+function liveSetMade(id,m){const q=S.recs.find(x=>x.id===id),C=LIVE.cur;if(!q||!C)return;q.made=m;sv0();C.r.made=m;LIVE.last={lo:S.cur,made:m,sbd:C.r.sbd,k:C.r.p1+C.r.p2};liveShow()}
+function liveShow(){
+const{c,g,r,rec,rep,id}=LIVE.cur,lo=LO(),T=TP(lo),made=r.made,sc=made!==null?score(r,lo,made):null,mx=mxs(lo),w=made!==null?warns(r,lo,made,g.nm,g.tot):[],sec=S.liveSec||4,ks=Object.keys(lo.keys),need=made===null&&ks.length>0;
+ov($('#lvrc'),c,g.H,T,r,lo,made);
+$('#lvpn').innerHTML=`<div class="lvsc ${sc?(sc.t>=.8*mx?'g':sc.t<.5*mx?'l':''):''}"><b>${sc?fmt(sc.t):'–'}</b><small>/ ${fmt(mx)}</small></div><div class="lvin"><div class="lvnm">${rec.name?esc(rec.name):''}${rec.sbd?` <small>SBD ${esc(rec.sbd)}</small>`:''}<small>${rec.name||rec.sbd?' · ':''}${made===null?'Chưa rõ mã đề':'Mã đề '+md2(made)}</small></div><div class="lvok">✓ ${rep?'Đã cập nhật bài cũ cùng số báo danh':'Đã lưu vào mục Điểm'}</div>${need?`<div class="lvw">Không đọc được mã đề. Chọn mã đề của bài này:</div><div class="lvch">${ks.map(k=>`<button onclick="event.stopPropagation();liveSetMade(${id},${+k})">${md2(k)}</button>`).join('')}</div>`:''}${w.slice(0,2).map(t=>`<div class="lvw">⚠ ${esc(t)}</div>`).join('')}</div>`;
+$('#lvr').hidden=false;const bi=$('#lvbi');bi.style.transition='none';bi.style.width='100%';void bi.offsetWidth;LIVE.state='show';clearTimeout(LIVE.tm);
+if(need){bi.style.width='0';lvSt('Chọn mã đề cho bài này, hoặc chạm vào ảnh để bỏ qua và quét bài tiếp.');return}
+bi.style.transition=`width ${sec}s linear`;bi.style.width='0';lvSt(`Đã chấm bài thứ ${LIVE.n}. Sau ${sec} giây máy tự quét bài tiếp theo.`);LIVE.tm=setTimeout(liveSkip,sec*1000)}
 function liveSkip(){if(LIVE.state!=='show')return;clearTimeout(LIVE.tm);$('#lvr').hidden=true;LIVE.state='scan';LIVE.stable=0;LIVE.prev=null;LIVE.cool=Date.now()+500;LIVE.hold=false;lvSt('Đưa bài tiếp theo vào khung hình…')}
 /* điền tên cho bài chưa có tên khi danh sách lớp có số báo danh tương ứng */
 function fillNames(){const lo=LO();let ch=false;S.recs.forEach(r=>{if(r.lo===S.cur&&!r.name&&r.sbd){const f=rfind(lo,r.sbd);if(f){r.name=f.name;ch=true}}});if(ch)sv0()}
