@@ -278,7 +278,7 @@ lo.n=lo.n.map((n,i)=>Math.min(n,mx[i]));[0,1,2].forEach(i=>{$('#pr'+i).hidden=mx
 const ks=Object.keys(lo.keys).map(Number).sort((a,b)=>a-b);if(!ks.includes(km))km=ks.length?ks[0]:null;
 $('#chips').innerHTML=ks.map(m=>`<button class="${m===km?'on':''}" onclick="km=${m};rE()">${md2(m)}</button>`).join('')||'<small>Chưa có mã đề nào.</small>';
 $('#kf').hidden=km===null;$('#kf2').hidden=mx[1]===0;$('#kf3').hidden=mx[2]===0;if(km!==null){const k=lo.keys[km];$('#k1').value=k.p1;$('#k2').value=k.p2;$('#k3').value=k.p3;$('#kx').value=k.ex||'';cnt()}
-$('#pdl').innerHTML=({a4:['OKE_A4_40TN_8DS_6TLN','OKE_A4_40TN_8DS_6TLN_tu_luan'],bgd:['BoGD_A4'],h24:['NuaTo_24TN_6DS'],h32:['NuaTo_32TN_4DS'],cp:['OKE_cat_phach','OKE_cat_phach_tu_luan']}[lo.tpl]||[]).map(f=>`<a class="btn alt" href="#" onclick="pdlGet('${f}');return false">⬇ ${f.endsWith('tu_luan')?'Phiếu có tự luận':'Tải phiếu in'}</a>`).join('');
+pdlShow({a4:['OKE_A4_40TN_8DS_6TLN','OKE_A4_40TN_8DS_6TLN_tu_luan'],bgd:['BoGD_A4'],h24:['NuaTo_24TN_6DS'],h32:['NuaTo_32TN_4DS'],cp:['OKE_cat_phach','OKE_cat_phach_tu_luan']}[lo.tpl]||[]);
 $('#th').value=S.th;$('#ros').value=lo.roster.map(r=>(r.sbd?r.sbd+'\t':'')+r.name).join('\n');$('#rosn').textContent=lo.roster.length+' học sinh';rcp()}
 async function setTpl(v){const lo=LO();lo.tpl=v;lo.n=[TJ[v].p1.length,TJ[v].p2.length,TJ[v].p3.length];sv0();rE()}
 function tt(){const lo=LO(),p=lo.pp.map((v,i)=>v*lo.n[i]),m=sum(p);[0,1,2].forEach(i=>{$('#s'+i).textContent=`${lo.n[i]} câu × ${fmt(lo.pp[i])} = ${fmt(p[i])} điểm`});
@@ -507,8 +507,16 @@ const wb=XLSX.utils.book_new(),sheet=(d,n)=>{const ws=XLSX.utils.aoa_to_sheet(d)
 sheet(rows,'Điểm');if(extra.length)sheet([head].concat(extra),'Ngoài danh sách');
 dlb('Diem-'+fn+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 /* tải phiếu qua app (dùng được bản đã lưu khi mất mạng); tìm trong thư mục phieu_in rồi đến thư mục gốc */
-async function pdlGet(f){for(const u of['phieu_in/'+f+'.pdf',f+'.pdf']){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();if((await b.slice(0,5).text())!=='%PDF-')continue;await dlb(f+'.pdf',new Blob([b],{type:'application/pdf'}));return}catch(e){}}
-await info(navigator.onLine?`Chưa có file ${f}.pdf trên trang web. Hãy tải file này lên GitHub (trong thư mục phieu_in, hoặc cạnh index.html).`:'Đang mất mạng và máy chưa lưu sẵn phiếu này. Hãy bật mạng rồi bấm lại.')}
+/* Phiếu in: tải sẵn file để nút Lưu/Gửi mở được ngay (iPhone bắt buộc), nút Tải là đường link thật (Android) */
+const PDF={};
+function pdlShow(L){const box=$('#pdl');box.innerHTML=L.map(f=>{const t=f.endsWith('tu_luan')?'Phiếu có tự luận':'Phiếu in';
+return `<a class="btn alt" id="pa_${f}" href="phieu_in/${f}.pdf" download="${f}.pdf" target="_blank" rel="noopener">⬇ Tải ${t}</a><button type="button" class="btn alt" onclick="pdlShare('${f}')">📤 Lưu / Gửi ${t}</button>`}).join('');L.forEach(pdlLoad)}
+async function pdlLoad(f){if(!PDF[f])for(const u of['phieu_in/'+f+'.pdf',f+'.pdf']){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();if((await b.slice(0,5).text())!=='%PDF-')continue;PDF[f]={u,file:new File([b],f+'.pdf',{type:'application/pdf'})};break}catch(e){}}
+const a=document.getElementById('pa_'+f);if(a&&PDF[f])a.setAttribute('href',PDF[f].u);return PDF[f]}
+async function pdlShare(f){const p=PDF[f];
+if(!p){await info(await pdlLoad(f)?'Phiếu đã sẵn sàng. Hãy bấm lại nút Lưu / Gửi.':'Chưa lấy được phiếu. Hãy kiểm tra mạng rồi bấm lại.');return}
+if(navigator.canShare&&navigator.canShare({files:[p.file]})){try{await navigator.share({files:[p.file]});return}catch(e){if(e.name==='AbortError')return}}
+await info('Máy hoặc trình duyệt này không gửi file được. Hãy mở link app bằng Chrome (Android) hoặc Safari (iPhone) rồi thử lại.')}
 async function dlb(n,b){let d=null;try{if(typeof claude!=='undefined')d=await claude.use('downloads')}catch(e){}
 if(d){try{await d.save({filename:n,data:b});return}catch(e){if(e&&e.code==='declined')return}}
 try{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;document.body.appendChild(a);a.click();a.remove()}catch(e){await info('Không tải được file trên trình duyệt này.')}}

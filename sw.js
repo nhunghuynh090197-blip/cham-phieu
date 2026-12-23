@@ -1,4 +1,4 @@
-const C='oke-v35',L='oke-lib',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'],OK=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'];
+const C='oke-v36',L='oke-lib',F=['./','index.html','manifest.json','icon-192.png','icon-512.png'],OK=['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com'];
 const P='https://cdnjs.cloudflare.com/ajax/libs/',LIB=[P+'xlsx/0.18.5/xlsx.full.min.js',P+'mammoth/1.6.0/mammoth.browser.min.js',P+'pdf.js/3.11.174/pdf.min.js',P+'pdf.js/3.11.174/pdf.worker.min.js'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(Promise.all([caches.open(C).then(c=>c.addAll(F).then(()=>Promise.all(['OKE_A4_40TN_8DS_6TLN','OKE_A4_40TN_8DS_6TLN_tu_luan','BoGD_A4','NuaTo_24TN_6DS','NuaTo_32TN_4DS','OKE_cat_phach','OKE_cat_phach_tu_luan'].map(f=>c.add('phieu_in/'+f+'.pdf').catch(()=>c.add(f+'.pdf')).catch(()=>{}))))),caches.open(L).then(c=>Promise.all(LIB.map(u=>c.match(u).then(r=>r||c.add(u)).catch(()=>{}))))]))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C&&x!==L).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
