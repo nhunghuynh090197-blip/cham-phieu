@@ -39,7 +39,7 @@ button,.btn{font:inherit;font-weight:600;background:var(--ac);color:var(--on);bo
 .bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac)}.bar.lo i{background:var(--no)}
 .it{padding:9px 0;border-bottom:1px solid var(--ln)}.it summary{display:block;margin:0;cursor:pointer;font-weight:400;color:inherit;list-style:none}.it summary::-webkit-details-marker{display:none}.it summary>div:first-child{display:flex;justify-content:space-between;gap:8px}.wl{margin-top:8px;font-size:14px;line-height:1.7}
 .hist{display:flex;align-items:flex-end;gap:3px;margin:8px 0}.hist>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.hist i{display:block;width:100%;background:var(--ac);border-radius:3px 3px 0 0}.hist i.lo{background:var(--no)}.hist span{font-size:12px}.hist small{font-size:9px;white-space:nowrap}
-.tw{overflow-x:auto}.cmpt{width:100%;border-collapse:collapse;font-size:14px}.cmpt th,.cmpt td{padding:6px;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}.cmpt .weak{color:var(--no);font-weight:700}
+.tw{overflow-x:auto}.cmpt{width:100%;border-collapse:collapse;font-size:14px}.cmpt th,.cmpt td{padding:6px;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}.cmpt.lop th:first-child,.cmpt.lop td:first-child{position:sticky;left:0;background:var(--cd);text-align:left;white-space:normal;min-width:92px;max-width:110px;padding-left:0}.cmpt .weak{color:var(--no);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
 nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:9px 2px 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav .on{color:var(--ac)}
@@ -496,26 +496,29 @@ async function ddel(){if(await ask(det.rec.name?`Xóa bài của ${det.rec.name}
 function dclose(){$('#det').hidden=true;det=null;rD()}
 /* ---- tab Phân tích ---- */
 const lv=p=>p<.4?'Khó':p<.7?'Vừa':'Dễ';
-let AN={cur:null,sel:new Set(),cmp:[],md:null};
-/* lô cùng đề: cùng số câu, cùng thang điểm, có mã đề chung và đáp án các mã chung giống nhau */
+let AN={cur:null,sel:new Set(),cmp:[],md:null,vs:[]};
+/* so sánh được mọi lô cùng số câu và thang điểm, không cần cùng mã đề */
 const keyStr=k=>[kp1(k.p1),kp2(k.p2),kp3(k.p3).join(';')].join('|'),
-sameDe=(a,b)=>{const c=Object.keys(a.keys).filter(m=>b.keys[m]);return c.length>0&&String(a.n)===String(b.n)&&String(a.pp)===String(b.pp)&&c.every(m=>keyStr(a.keys[m])===keyStr(b.keys[m]))};
+sameDe=(a,b)=>String(a.n)===String(b.n)&&String(a.pp)===String(b.pp),
+vid=r=>r.made+'|'+keyStr(S.los[r.lo].keys[r.made]);
 /* mỗi học sinh chỉ lấy một bài: lần cuối hoặc lần cao nhất */
 function onePer(rs){const out=[];rs.slice().sort((a,b)=>a.id-b.id).forEach(r=>{const i=out.findIndex(x=>sameHS(x,r));if(i<0){out.push(r);return}
 if(S.anAtt==='best'){const t=x=>{const v=tot(x,S.los[x.lo]);return v===null?-1:v};if(t(r)>=t(out[i]))out[i]=r}else out[i]=r});return out}
 function anTog(i){const n=AN.cmp[i];AN.sel.has(n)?AN.sel.delete(n):AN.sel.add(n);rA()}
 function anAll(){AN.sel=new Set(AN.cmp);rA()}
+function anMode(v){S.anMode=v;sv0();rA()}
 function anAtt(v){S.anAtt=v;sv0();rA()}
 const med=a=>{const s=a.slice().sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
 const p2t=c=>c==='D'?'Đ':c==='S'?'S':c==='-'||!c?'trống':'không rõ';
-function rA(){const o=$('#an'),lo=LO();if(AN.cur!==S.cur)AN={cur:S.cur,sel:new Set(),cmp:[],md:null};
+function rA(){const o=$('#an'),lo=LO();if(AN.cur!==S.cur)AN={cur:S.cur,sel:new Set(),cmp:[],md:null,vs:[]};
 AN.cmp=Object.keys(S.los).filter(n=>n!==S.cur&&sameDe(lo,S.los[n])&&S.recs.some(r=>r.lo===n));
 const lots=[S.cur,...AN.cmp.filter(n=>AN.sel.has(n))],multi=lots.length>1,raw=S.recs.filter(r=>lots.includes(r.lo)),all=onePer(raw),drop=raw.length-all.length;
 const data=all.map(r=>({r,s:score(r,S.los[r.lo])})),ok=data.filter(d=>d.s),miss=data.length-ok.length;
 const chip=(on,f,t)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
 let h='';
 if(AN.cmp.length||drop){h+='<div class="card">';
-if(AN.cmp.length)h+=`<label style="margin-top:0">Gộp và so sánh với lớp cùng đề</label><div class="chips">${chip(true,'',esc(S.cur))}${AN.cmp.map((n,i)=>chip(AN.sel.has(n),`anTog(${i})`,esc(n))).join('')}${AN.cmp.length>1?chip(false,'anAll()','Chọn tất cả'):''}</div>`;
+if(AN.cmp.length)h+=`<label style="margin-top:0">Gộp và so sánh các lớp</label><div class="chips">${chip(true,'',esc(S.cur))}${AN.cmp.map((n,i)=>chip(AN.sel.has(n),`anTog(${i})`,esc(n))).join('')}${AN.cmp.length>1?chip(false,'anAll()','Chọn tất cả'):''}</div>`;
+if(multi)h+=`<label>Kiểu so sánh</label><div class="chips">${chip(S.anMode!=='q',"anMode('score')",'Chỉ điểm số')}${chip(S.anMode==='q',"anMode('q')",'Cùng mã đề (có phân tích câu)')}</div><small>Các lớp khác mã đề thì chọn Chỉ điểm số.</small>`;
 if(drop)h+=`<label>Học sinh được chấm nhiều lần, lấy</label><div class="chips">${chip(S.anAtt!=='best',"anAtt('last')",'Lần cuối')}${chip(S.anAtt==='best',"anAtt('best')",'Lần cao nhất')}</div><small>Không tính ${drop} bài chấm lặp.</small>`;
 h+='</div>'}
 if(!ok.length){o.innerHTML=h+'<div class="card mu">Chưa có bài nào tính được điểm (chưa có bài hoặc chưa nhập đáp án).</div>';return}
@@ -524,19 +527,25 @@ g=[ts.filter(t=>t>=.8*m),ts.filter(t=>t>=.65*m&&t<.8*m),ts.filter(t=>t>=.5*m&&t<
 h+=`<div class="card"><h2>${multi?'Gộp '+lots.length+' lớp':'Tổng quan'}</h2><b>${n}</b> học sinh · TB <b>${fmt(av(ts))}</b> · trung vị <b>${fmt(med(ts))}</b><br>Cao nhất ${fmt(Math.max(...ts))} · thấp nhất ${fmt(Math.min(...ts))} · từ ${fmt(m/2)} điểm trở lên <b>${pc(half(ts))}</b><br><small>Giỏi ${g[0].length} · Khá ${g[1].length} · Đạt ${g[2].length} · Chưa đạt ${g[3].length}${miss?` · ${miss} bài chưa tính được điểm`:''}</small></div>`;
 const w=m<=12?1:2,nb=Math.max(1,Math.ceil(m/w-1e-9)),bins=Array(nb).fill(0);ts.forEach(t=>bins[Math.min(nb-1,Math.max(0,Math.floor(t/w+1e-9)))]++);const top=Math.max(...bins);
 h+=`<div class="card"><h2>Phổ điểm</h2><div class="hist">${bins.map((c,i)=>`<div><span>${c||''}</span><i class="${(i+1)*w<=m/2+1e-9?'lo':''}" style="height:${c/top*100}px"></i><small>${fmt(i*w)}–${fmt(Math.min(m,(i+1)*w))}</small></div>`).join('')}</div><small>Mỗi cột tính từ mốc đầu đến dưới mốc sau, riêng cột cuối gồm cả ${fmt(m)}.</small></div>`;
-if(multi)h+=`<div class="card"><h2>So sánh các lớp</h2><div class="tw"><table class="cmpt"><tr><th>Lớp</th><th>Số HS</th><th>TB</th><th>Trung vị</th><th>Từ ${fmt(m/2)}</th></tr>${lots.map(l=>{const a=ok.filter(d=>d.r.lo===l).map(d=>d.s.t);return`<tr><td>${esc(l)}</td><td>${a.length}</td>${a.length?`<td>${fmt(av(a))}</td><td>${fmt(med(a))}</td><td>${pc(half(a))}</td>`:'<td>–</td><td>–</td><td>–</td>'}</tr>`}).join('')}</table></div></div>`;
-const ms=[...new Set(ok.map(d=>+d.r.made))].sort((a,b)=>a-b);if(!ms.includes(AN.md))AN.md=ms[0];
-const md=AN.md,D=ok.filter(d=>+d.r.made===md),N=D.length,k=S.los[D[0].r.lo].keys[md],K1=kp1(k.p1),K2=kp2(k.p2),K3=kp3(k.p3),[n1,n2,n3]=lo.n,it=[];
+if(multi)h+=`<div class="card"><h2>So sánh các lớp</h2><div class="tw"><table class="cmpt lop"><tr><th>Lớp</th><th>Số HS</th><th>TB</th><th>Trung vị</th><th>Cao<br>nhất</th><th>Thấp<br>nhất</th><th>Dưới ${fmt(m/2)}</th><th>${fmt(.8*m)}–${fmt(m)}</th><th>Từ ${fmt(m/2)}</th></tr>${lots.map(l=>{const a=ok.filter(d=>d.r.lo===l).map(d=>d.s.t);return`<tr><td>${esc(l)}</td><td>${a.length}</td>${a.length?`<td>${fmt(av(a))}</td><td>${fmt(med(a))}</td><td>${fmt(Math.max(...a))}</td><td>${fmt(Math.min(...a))}</td><td>${a.filter(t=>t<m/2-1e-9).length}</td><td>${a.filter(t=>t>=.8*m-1e-9).length}</td><td>${pc(half(a))}</td>`:'<td>–</td>'.repeat(7)}</tr>`}).join('')}</table></div><small>Vuốt ngang bảng để xem đủ các cột.</small></div>`;
+if(multi&&S.anMode!=='q'){o.innerHTML=h;return}
+const [n1,n2,n3]=lo.n,ns=[n1,n2,n3];ok.forEach(d=>d.v=vid(d.r));
+const vs=[...new Set(ok.map(d=>d.v))].sort((a,b)=>parseInt(a)-parseInt(b));AN.vs=vs;
+const vname=v=>{const md=parseInt(v),ls=[...new Set(ok.filter(d=>d.v===v).map(d=>d.r.lo))];return md2(md)+(vs.filter(x=>parseInt(x)===md).length>1?' ('+ls.join(', ')+')':'')};
+if(!vs.includes(AN.md))AN.md=vs[0];
+const D=ok.filter(d=>d.v===AN.md),N=D.length,k=S.los[D[0].r.lo].keys[D[0].r.made],K1=kp1(k.p1),K2=kp2(k.p2),K3=kp3(k.p3),it=[],
+ch=v=>v==='-'?'bỏ trống':'ABCD'.includes(v)?v:'không rõ',
+ys=(d,q)=>[0,1,2,3].filter(j=>d.r.p2[q*4+j]!==K2[q*4+j]);
 const top1=w=>Object.entries(w).sort((a,b)=>b[1]-a[1])[0],who=d=>d.r.name||(d.r.sbd?'SBD '+d.r.sbd:'Chưa có tên');
-const add=(nm,sh,f,x,ans)=>it.push({n:nm,sh,f,rate:av(D.map(f)),x,wr:D.filter(d=>f(d)<1).sort((a,b)=>byName(a.r,b.r)).map(d=>({nm:who(d),lo:d.r.lo,a:ans(d.r)}))});
-for(let q=0;q<n1;q++){const w={};D.forEach(({r})=>{if(r.p1[q]!==K1[q])w[r.p1[q]]=(w[r.p1[q]]||0)+1});const t=top1(w),c=v=>v==='-'?'bỏ trống':'ABCD'.includes(v)?v:'không rõ';
-add('Phần I · Câu '+(q+1),'I.'+(q+1),d=>d.s.c1[q],'Đáp án '+(K1[q]||'?')+(t?` · nhiều em chọn ${c(t[0])} (${pc(t[1]/N)})`:''),r=>'chọn '+c(r.p1[q]))}
-for(let q=0;q<n2;q++){const w=[0,1,2,3].map(j=>D.filter(({r})=>r.p2[q*4+j]!==K2[q*4+j]).length),j=w.indexOf(Math.max(...w));
-add('Phần II · Câu '+(q+1),'II.'+(q+1),d=>d.s.c2[q],w[j]?`Ý ${'abcd'[j]} sai nhiều nhất (${pc(w[j]/N)})`:'Không ý nào sai',r=>'sai '+[0,1,2,3].filter(j=>r.p2[q*4+j]!==K2[q*4+j]).map(j=>`${'abcd'[j]} (chọn ${p2t(r.p2[q*4+j])})`).join(', '))}
-for(let q=0;q<n3;q++){const w={};D.forEach(({r})=>{if(!eq(r.p3[q],K3[q])){const v=r.p3[q]||'bỏ trống';w[v]=(w[v]||0)+1}});const t=top1(w);
-add('Phần III · Câu '+(q+1),'III.'+(q+1),d=>d.s.c3[q],'Đáp án '+(K3[q]||'?')+(t?` · hay gặp: ${t[0]} (${pc(t[1]/N)})`:''),r=>'ghi '+(r.p3[q]||'bỏ trống'))}
+const add=(p,q,f,x,ans)=>{const R=['I','II','III'][p];it.push({n:'Phần '+R+' · Câu '+(q+1),sh:R+'.'+(q+1),f,rate:av(D.map(f)),x,wr:D.filter(d=>f(d)<1).sort((a,b)=>byName(a.r,b.r)).map(d=>({nm:who(d),lo:d.r.lo,a:ans(d)}))})};
+for(let q=0;q<n1;q++){const w={};D.forEach(d=>{if(d.s.c1[q]<1)w[d.r.p1[q]]=(w[d.r.p1[q]]||0)+1});const t=top1(w);
+add(0,q,d=>d.s.c1[q],'Đáp án '+(K1[q]||'?')+(t?` · nhiều em chọn ${ch(t[0])} (${pc(t[1]/N)})`:''),d=>'chọn '+ch(d.r.p1[q]))}
+for(let q=0;q<n2;q++){const w=[0,0,0,0];D.forEach(d=>ys(d,q).forEach(j=>w[j]++));const j=w.indexOf(Math.max(...w));
+add(1,q,d=>d.s.c2[q],w[j]?`Ý ${'abcd'[j]} sai nhiều nhất (${pc(w[j]/N)})`:'Không ý nào sai',d=>'sai '+ys(d,q).map(j=>`${'abcd'[j]} (chọn ${p2t(d.r.p2[q*4+j])})`).join(', '))}
+for(let q=0;q<n3;q++){const w={};D.forEach(d=>{if(d.s.c3[q]<1){const v=d.r.p3[q]||'bỏ trống';w[v]=(w[v]||0)+1}});const t=top1(w);
+add(2,q,d=>d.s.c3[q],'Đáp án '+(K3[q]||'?')+(t?` · hay gặp: ${t[0]} (${pc(t[1]/N)})`:''),d=>'ghi '+(d.r.p3[q]||'bỏ trống'))}
 const bar=i=>`<details class="it"><summary><div><b>${i.n}</b><span>${pc(i.rate)} đúng · ${lv(i.rate)}</span></div><div class="bar ${i.rate<.5?'lo':''}"><i style="width:${i.rate*100}%"></i></div><small>${esc(i.x)}</small></summary><div class="wl">${i.wr.length?`<b>${i.wr.length} em làm sai:</b>${i.wr.map(s=>`<div>${esc(s.nm)}${multi?` <small>(${esc(s.lo)})</small>`:''} · ${esc(s.a)}</div>`).join('')}`:'Không em nào làm sai.'}</div></details>`;
-h+=`<div class="card"><label style="margin-top:0">Phân tích câu theo mã đề</label><select onchange="AN.md=+this.value;rA()">${ms.map(x=>`<option value="${x}"${x===md?' selected':''}>${md2(x)}</option>`).join('')}</select><small>${N} học sinh làm mã đề này. Bấm vào một câu để xem em nào làm sai.</small></div>`;
+h+=`<div class="card"><label style="margin-top:0">Phân tích câu theo mã đề</label><select onchange="AN.md=AN.vs[this.selectedIndex];rA()">${vs.map(v=>`<option${v===AN.md?' selected':''}>${esc(vname(v))}</option>`).join('')}</select><small>${N} học sinh làm mã đề này. Bấm vào một câu để xem em nào làm sai.</small></div>`;
 h+=`<div class="card"><h2>10 câu sai nhiều nhất</h2>${it.slice().sort((a,b)=>a.rate-b.rate).slice(0,10).map(bar).join('')}</div>`;
 if(multi)h+=`<div class="card"><h2>Tỷ lệ đúng từng câu theo lớp</h2><div class="tw"><table class="cmpt"><tr><th>Câu</th>${lots.map(l=>`<th>${esc(l)}</th>`).join('')}</tr>${it.map(i=>`<tr><td>${i.sh}</td>${lots.map(l=>{const a=D.filter(d=>d.r.lo===l);if(!a.length)return'<td>–</td>';const p=av(a.map(i.f));return`<td class="${p<.5?'weak':''}">${pc(p)}</td>`}).join('')}</tr>`).join('')}</table></div><small>Ô đỏ: dưới một nửa làm đúng.</small></div>`;
 h+=`<div class="card"><details><summary style="margin:0">Xem tất cả câu</summary>${it.map(bar).join('')}</details></div>`;
