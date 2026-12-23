@@ -308,8 +308,8 @@ function way(i){document.querySelectorAll('.kw').forEach((e,j)=>e.hidden=i!==j);
 const GK='oke_gemini_key',gk=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 async function aiSetup(){const v=await inp('Dán mã API Gemini (lấy miễn phí tại aistudio.google.com, mục Get API key). Mã chỉ lưu trên máy này.',gk());if(v===null)return gk();try{localStorage.setItem(GK,v.trim())}catch(e){}return v.trim()}
 const AIP=`Đây là ảnh bảng đáp án đề trắc nghiệm. Chép chính xác, không tự giải. Trả về JSON:
-{"codes":[{"m":"mã đề","p1":"CDBB...","p2":["ĐSĐĐ"],"p3":["31,2"]}],"pts":[điểm 1 câu phần I, điểm tối đa 1 câu phần II, điểm 1 câu phần III],"shared":["II"]}
-Quy tắc: mã đề có thể nằm theo hàng hoặc theo cột. p1: chữ A-D theo thứ tự câu, ô không đọc được ghi ?. p2: mỗi câu một chuỗi 4 ký tự Đ/S theo ý a,b,c,d (ý có thể đánh số 1-4; bảng dùng D nghĩa là Đ). Nếu câu Đúng/Sai được đánh số nối tiếp phần I (ví dụ câu 25, 26) thì đưa vào p2, không đưa vào p1. p3: đáp án số theo thứ tự câu, giữ dấu phẩy và dấu âm. Bỏ phần tự luận. Nếu một phần chỉ có một bảng không ghi mã đề thì chép cho mọi mã đề và ghi số phần đó vào shared. Không có điểm thì ghi 0.`;
+{"codes":[{"m":"mã đề","p1":{"1":"C","2":"D"},"p2":["ĐSĐĐ"],"p3":{"1":"31,2"}}],"pts":[điểm 1 câu phần I, điểm tối đa 1 câu phần II, điểm 1 câu phần III],"shared":["II"]}
+Quy tắc: mã đề có thể nằm theo hàng hoặc theo cột. p1: khóa là SỐ CÂU, giá trị là chữ A-D; đọc từng ô theo đúng cột số câu, đủ mọi câu, các ô liền nhau giống chữ vẫn phải ghi riêng; ô không đọc được ghi ?. p2: mỗi câu một chuỗi 4 ký tự Đ/S theo ý a,b,c,d (ý có thể đánh số 1-4; bảng dùng D nghĩa là Đ). Nếu câu Đúng/Sai được đánh số nối tiếp phần I (ví dụ câu 25, 26) thì đưa vào p2, không đưa vào p1. p3: khóa là số câu, giữ dấu phẩy và dấu âm. Bỏ phần tự luận. Nếu một phần chỉ có một bảng không ghi mã đề thì chép cho mọi mã đề và ghi số phần đó vào shared. Không có điểm thì ghi 0.`;
 const aiB64=b=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=er;r.readAsDataURL(b)});
 async function aiPart(f){if(f.type==='application/pdf')return{inline_data:{mime_type:f.type,data:await aiB64(f)}};
 const i=await createImageBitmap(f),k=Math.min(1,2200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}}}
@@ -321,15 +321,18 @@ throw st===429?'Đã hết lượt đọc miễn phí, chờ vài phút rồi th
 async function aiKeys(files){if(!files.length)return;const key=gk()||await aiSetup();if(!key)return;const name0=S.cur;im('Đang đọc ảnh đáp án, chờ khoảng nửa phút…');
 try{const o=await aiCall([{text:AIP},...await Promise.all(files.map(aiPart))],key);if(S.cur!==name0)throw'Bạn đã đổi lô, hãy chọn ảnh lại.';await aiApply(o)}
 catch(e){im(typeof e==='string'?e:'Không đọc được. Kiểm tra mạng hoặc chụp lại rõ hơn.')}}
+const aiSeq=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return v;const n=Math.min(60,Math.max(0,...Object.keys(v).map(Number).filter(x=>x>0)));return Array.from({length:n},(_,i)=>String(v[i+1]??'?').trim()||'?')};
 async function aiApply(o){const lo=LO(),T=TP(lo),len=T.md.length,cap=[T.p1.length,T.p2.length,T.p3.length],R=['I','II','III'],w=[],keys={},n=[0,0,0],cnts=[[],[],[]];
 for(const c of o.codes||[]){const full=String(c.m).replace(/\D/g,'');if(!full)continue;const m=+full%Math.pow(10,len);
 if(keys[m])throw`Có hai mã đề cùng tận cùng là ${md2(m)}, phiếu này chỉ có ${len} ô mã đề. Hãy đổi mã đề hoặc chọn phiếu OKE cắt phách (4 ô).`;
-const k={p1:kp1(c.p1),p2:(c.p2||[]).map(x=>kp2(x).replace(/D/g,'Đ')).join(' '),p3:(c.p3||[]).map(x=>String(x).replace(/\s/g,'').replace('.',',')).join(' ')};
+const s1=aiSeq(c.p1),s3=aiSeq(c.p3)||[];const k={p1:kp1(Array.isArray(s1)?s1.join(''):s1),p2:(c.p2||[]).map(x=>kp2(x).replace(/D/g,'Đ')).join(' '),p3:s3.map(x=>String(x).replace(/\s/g,'').replace('.',',')).join(' ')};
 keys[m]=k;[k.p1.length,(c.p2||[]).length,kp3(k.p3).length].forEach((v,i)=>{n[i]=Math.max(n[i],v);cnts[i].push(v)});
 if(full.length>len)w.push(`Mã đề ${full} lưu thành ${md2(m)}: học sinh tô ${len} chữ số cuối.`);
-if((k.p1+k.p2).includes('?'))w.push(`Mã đề ${md2(m)} có chỗ đọc không rõ (dấu ?).`);
+if(k.p2.includes('?'))w.push(`Mã đề ${md2(m)}, Phần II có chỗ đọc không rõ (dấu ?).`);
 if(kp2(k.p2).length!==(c.p2||[]).length*4)w.push(`Mã đề ${md2(m)}: Phần II có câu không đủ 4 ý.`)}
 const L=Object.keys(keys);if(!L.length)throw'Không thấy bảng đáp án trong ảnh.';
+L.forEach(m=>{const k=keys[m],a=kp3(k.p3);k.p1=k.p1.padEnd(n[0],'?');while(a.length<n[2])a.push('?');k.p3=a.join(' ');
+[['I',[...k.p1]],['III',a]].forEach(([p,x])=>{const t=x.map((v,i)=>v==='?'?i+1:0).filter(Boolean);if(t.length)w.push(`Mã đề ${md2(+m)}, Phần ${p}: chưa đọc được câu ${t.join(', ')}. Hãy sửa dấu ? trước khi chấm.`)})});
 n.forEach((v,i)=>{if(v>cap[i])w.push(`Phần ${R[i]} có ${v} câu nhưng phiếu đang chọn chỉ có ${cap[i]} câu. Hãy đổi loại phiếu.`);if(new Set(cnts[i]).size>1)w.push(`Phần ${R[i]}: số câu các mã đề không bằng nhau.`)});
 if((o.shared||[]).length)w.push(`Phần ${o.shared.join(', ')} chỉ có một bảng chung nên áp dụng cho mọi mã đề. Nếu đề có trộn phần này, hãy sửa lại.`);
 const pp=lo.pp.map((v,i)=>+(o.pts||[])[i]>0?+o.pts[i]:v),tong=sum(pp.map((v,i)=>v*Math.min(n[i],cap[i])));
