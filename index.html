@@ -37,7 +37,9 @@ button,.btn{font:inherit;font-weight:600;background:var(--ac);color:var(--on);bo
 .rec{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);cursor:pointer}.rec b{font-size:16px}
 .thumb{width:44px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--ln);background:var(--bg);flex:none}
 .bar{height:8px;background:var(--ln);border-radius:4px;overflow:hidden;margin:5px 0}.bar i{display:block;height:100%;background:var(--ac)}.bar.lo i{background:var(--no)}
-.it{padding:9px 0;border-bottom:1px solid var(--ln)}.it>div:first-child{display:flex;justify-content:space-between;gap:8px}
+.it{padding:9px 0;border-bottom:1px solid var(--ln)}.it summary{display:block;margin:0;cursor:pointer;font-weight:400;color:inherit;list-style:none}.it summary::-webkit-details-marker{display:none}.it summary>div:first-child{display:flex;justify-content:space-between;gap:8px}.wl{margin-top:8px;font-size:14px;line-height:1.7}
+.hist{display:flex;align-items:flex-end;gap:3px;margin:8px 0}.hist>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.hist i{display:block;width:100%;background:var(--ac);border-radius:3px 3px 0 0}.hist i.lo{background:var(--no)}.hist span{font-size:12px}.hist small{font-size:9px;white-space:nowrap}
+.tw{overflow-x:auto}.cmpt{width:100%;border-collapse:collapse;font-size:14px}.cmpt th,.cmpt td{padding:6px;border-bottom:1px solid var(--ln);text-align:center;white-space:nowrap}.cmpt .weak{color:var(--no);font-weight:700}
 nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--cd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom,0px);z-index:6}
 nav button{flex:1;background:none;color:var(--mu);border-radius:0;padding:9px 2px 8px;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}nav .on{color:var(--ac)}
@@ -116,7 +118,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div class="card" style="padding:4px 14px"><div id="list"></div></div><div class="row"><button onclick="xlsS()">Tải điểm (Excel)</button><button class="alt" onclick="xls()">Tải chi tiết từng câu (Excel)</button></div><small>Tải điểm: số báo danh, họ tên, lớp, điểm. Tải chi tiết: thêm điểm từng phần, đúng/sai từng câu và thống kê câu.</small><textarea id="box" rows="6" hidden></textarea>
 <div class="card" style="margin-top:14px"><h2 style="margin-top:0">Sao lưu dữ liệu</h2><small>Điểm và ảnh chỉ nằm trong trình duyệt của máy này. Xóa dữ liệu trang hoặc đổi máy là mất. Nên sao lưu sau mỗi buổi chấm và cất file vào Zalo, Drive hoặc email.</small><div class="row"><button onclick="bkp(true)">Sao lưu (kèm ảnh)</button><button class="alt" onclick="bkp(false)">Sao lưu nhẹ (chỉ điểm)</button></div><div class="row"><label class="btn alt" for="fr">Khôi phục từ file sao lưu</label></div><input id="fr" type="file" hidden onchange="rst(this.files[0]);this.value=''"><p id="bkm" class="mu" style="margin:8px 0 0"></p></div></section>
 
-<section id="t3"><div class="card"><label style="margin-top:0">Mã đề</label><select id="amd" onchange="rA()"></select></div><div id="an"></div></section>
+<section id="t3"><div id="an"></div></section>
 </main>
 <nav><button class="on" onclick="tab(0)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM6 6h12v15H6z"/><path d="M9 14l2 2 4-4"/></svg>Đề</button><button onclick="tab(1)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chấm bài</button><button onclick="tab(2)"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>Điểm</button><button onclick="tab(3)"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Phân tích</button></nav>
 <div id="det" hidden><div class="hd2"><button class="alt" onclick="dclose()">‹ Quay lại</button><b>Ảnh bài làm</b></div>
@@ -465,7 +467,7 @@ const [n1,n2,n3]=lo.n,R=v=>Math.round(v*100)/100,h=['STT','Họ tên','Số báo
 const sc=rs.map(r=>score(r,lo)),rows=[h].concat(rs.map((r,i)=>{const s=sc[i];return[i+1,nameAtt(r),r.sbd,md2(r.made)].concat(s?s.s.map(R).concat([R(s.t)],s.c1,s.c2.map(R),s.c3):[])})),ok=sc.filter(Boolean);
 if(ok.length)rows.push([],['','Điểm trung bình','','',R(sum(ok.map(s=>s.s[0]))/ok.length),R(sum(ok.map(s=>s.s[1]))/ok.length),R(sum(ok.map(s=>s.s[2]))/ok.length),R(sum(ok.map(s=>s.t))/ok.length)]);
 const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:5},{wch:26},{wch:12},{wch:8}].concat(Array(h.length-4).fill({wch:7}));
-const st=[['Mã đề','Câu','Tỷ lệ đúng (%)','Số bài']];[...new Set(rs.map(r=>r.made))].sort((a,b)=>a-b).forEach(m=>{const g=rs.map((r,i)=>[r,sc[i]]).filter(x=>x[0].made===m&&x[1]);if(!g.length)return;const av=f=>R(100*sum(g.map(f))/g.length);for(let q=0;q<n1;q++)st.push([md2(m),'I.'+(q+1),av(x=>x[1].c1[q]),g.length]);for(let q=0;q<n2;q++)st.push([md2(m),'II.'+(q+1),av(x=>x[1].c2[q]),g.length]);for(let q=0;q<n3;q++)st.push([md2(m),'III.'+(q+1),av(x=>x[1].c3[q]),g.length])});
+const st=[['Mã đề','Câu','Tỷ lệ đúng (%)','Số bài']];const one=new Set(onePer(rs));[...new Set(rs.map(r=>r.made))].sort((a,b)=>a-b).forEach(m=>{const g=rs.map((r,i)=>[r,sc[i]]).filter(x=>one.has(x[0])&&x[0].made===m&&x[1]);if(!g.length)return;const av=f=>R(100*sum(g.map(f))/g.length);for(let q=0;q<n1;q++)st.push([md2(m),'I.'+(q+1),av(x=>x[1].c1[q]),g.length]);for(let q=0;q<n2;q++)st.push([md2(m),'II.'+(q+1),av(x=>x[1].c2[q]),g.length]);for(let q=0;q<n3;q++)st.push([md2(m),'III.'+(q+1),av(x=>x[1].c3[q]),g.length])});
 const w2=XLSX.utils.aoa_to_sheet(st);w2['!cols']=[{wch:8},{wch:8},{wch:16},{wch:8}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Bảng điểm');XLSX.utils.book_append_sheet(wb,w2,'Thống kê câu');
 const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});dlb('Bang-diem-'+S.cur.replace(/[^\p{L}\p{N} _-]/gu,'_')+'.xlsx',new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 async function xlsS(){const lo=LO(),rs=S.recs.filter(r=>r.lo===S.cur).sort(byName);if(!rs.length){await info('Lô này chưa có bài nào để xuất.');return}
@@ -493,16 +495,52 @@ const i=S.recs.findIndex(x=>x.id===det.id);S.recs[i]={...r,name:nm,sbd:/^\d+$/.t
 async function ddel(){if(await ask(det.rec.name?`Xóa bài của ${det.rec.name}?`:'Xóa bài này?')){S.recs=S.recs.filter(x=>x.id!==det.id);await delImg(det.id);sv0();dclose()}}
 function dclose(){$('#det').hidden=true;det=null;rD()}
 /* ---- tab Phân tích ---- */
-const lv=p=>p<.4?'Khó':p<.7?'Vừa':'Dễ',bar=i=>`<div class="it"><div><b>${i.n}</b><span>${pc(i.rate)} đúng · ${lv(i.rate)}</span></div><div class="bar ${i.rate<.5?'lo':''}"><i style="width:${i.rate*100}%"></i></div><small>${esc(i.x)}</small></div>`;
-function rA(){const lo=LO(),ms=[...new Set(S.recs.filter(r=>r.lo===S.cur&&r.made!==null&&!isNaN(r.made)).map(r=>r.made))].sort((a,b)=>a-b),s=$('#amd'),v=s.value;s.innerHTML=ms.map(m=>`<option value="${m}">${md2(m)}</option>`).join('');if(ms.map(String).includes(v))s.value=v;
-const md=+s.value,o=$('#an'),rs=S.recs.filter(r=>r.lo===S.cur&&r.made===md),k=lo.keys[md];if(!rs.length||!k){o.innerHTML='<div class="card mu">Chưa có bài nào (hoặc chưa nhập đáp án) cho mã đề này. Nếu đề được trộn, hãy xem từng mã đề riêng.</div>';return}
-const sc=rs.map(r=>score(r,lo)),n=rs.length,ts=sc.map(s=>s.t),av=a=>sum(a)/a.length,K1=kp1(k.p1),K2=kp2(k.p2),K3=kp3(k.p3),it=[],[n1,n2,n3]=lo.n;
-for(let q=0;q<n1;q++){const w={};rs.forEach(r=>{if(r.p1[q]!==K1[q])w[r.p1[q]]=(w[r.p1[q]]||0)+1});const t=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];it.push({n:'Phần I · Câu '+(q+1),rate:av(sc.map(s=>s.c1[q])),x:'Đáp án '+(K1[q]||'?')+(t?` · nhiều em chọn ${t[0]==='-'?'bỏ trống':t[0]} (${pc(t[1]/n)})`:'')})}
-for(let q=0;q<n2;q++){const w=[0,1,2,3].map(j=>rs.filter(r=>r.p2[q*4+j]!==K2[q*4+j]).length),j=w.indexOf(Math.max(...w));it.push({n:'Phần II · Câu '+(q+1),rate:av(sc.map(s=>s.c2[q])),x:w[j]?`Ý ${'abcd'[j]} sai nhiều nhất (${pc(w[j]/n)})`:'Không ý nào sai'})}
-for(let q=0;q<n3;q++){const w={};rs.forEach(r=>{if(!eq(r.p3[q],K3[q])){const v=r.p3[q]||'bỏ trống';w[v]=(w[v]||0)+1}});const t=Object.entries(w).sort((a,b)=>b[1]-a[1])[0];it.push({n:'Phần III · Câu '+(q+1),rate:av(sc.map(s=>s.c3[q])),x:'Đáp án '+(K3[q]||'?')+(t?` · hay gặp: ${t[0]} (${pc(t[1]/n)})`:'')})}
-const m=mxs(lo),g=[ts.filter(t=>t>=.8*m),ts.filter(t=>t>=.65*m&&t<.8*m),ts.filter(t=>t>=.5*m&&t<.65*m),ts.filter(t=>t<.5*m)];
-o.innerHTML=`<div class="card"><b>${n}</b> bài · TB <b>${fmt(av(ts))}</b> · cao nhất ${fmt(Math.max(...ts))} · thấp nhất ${fmt(Math.min(...ts))}<br><small>Giỏi ${g[0].length} · Khá ${g[1].length} · Đạt ${g[2].length} · Chưa đạt ${g[3].length}</small></div>
-<div class="card"><h2>10 câu sai nhiều nhất</h2>${it.slice().sort((a,b)=>a.rate-b.rate).slice(0,10).map(bar).join('')}</div><div class="card"><details><summary style="margin:0">Xem tất cả câu</summary>${it.map(bar).join('')}</details></div>`}
+const lv=p=>p<.4?'Khó':p<.7?'Vừa':'Dễ';
+let AN={cur:null,sel:new Set(),cmp:[],md:null};
+/* lô cùng đề: cùng số câu, cùng thang điểm, có mã đề chung và đáp án các mã chung giống nhau */
+const keyStr=k=>[kp1(k.p1),kp2(k.p2),kp3(k.p3).join(';')].join('|'),
+sameDe=(a,b)=>{const c=Object.keys(a.keys).filter(m=>b.keys[m]);return c.length>0&&String(a.n)===String(b.n)&&String(a.pp)===String(b.pp)&&c.every(m=>keyStr(a.keys[m])===keyStr(b.keys[m]))};
+/* mỗi học sinh chỉ lấy một bài: lần cuối hoặc lần cao nhất */
+function onePer(rs){const out=[];rs.slice().sort((a,b)=>a.id-b.id).forEach(r=>{const i=out.findIndex(x=>sameHS(x,r));if(i<0){out.push(r);return}
+if(S.anAtt==='best'){const t=x=>{const v=tot(x,S.los[x.lo]);return v===null?-1:v};if(t(r)>=t(out[i]))out[i]=r}else out[i]=r});return out}
+function anTog(i){const n=AN.cmp[i];AN.sel.has(n)?AN.sel.delete(n):AN.sel.add(n);rA()}
+function anAll(){AN.sel=new Set(AN.cmp);rA()}
+function anAtt(v){S.anAtt=v;sv0();rA()}
+const med=a=>{const s=a.slice().sort((x,y)=>x-y),h=s.length>>1;return s.length%2?s[h]:(s[h-1]+s[h])/2};
+const p2t=c=>c==='D'?'Đ':c==='S'?'S':c==='-'||!c?'trống':'không rõ';
+function rA(){const o=$('#an'),lo=LO();if(AN.cur!==S.cur)AN={cur:S.cur,sel:new Set(),cmp:[],md:null};
+AN.cmp=Object.keys(S.los).filter(n=>n!==S.cur&&sameDe(lo,S.los[n])&&S.recs.some(r=>r.lo===n));
+const lots=[S.cur,...AN.cmp.filter(n=>AN.sel.has(n))],multi=lots.length>1,raw=S.recs.filter(r=>lots.includes(r.lo)),all=onePer(raw),drop=raw.length-all.length;
+const data=all.map(r=>({r,s:score(r,S.los[r.lo])})),ok=data.filter(d=>d.s),miss=data.length-ok.length;
+const chip=(on,f,t)=>`<button class="${on?'on':''}" onclick="${f}">${t}</button>`;
+let h='';
+if(AN.cmp.length||drop){h+='<div class="card">';
+if(AN.cmp.length)h+=`<label style="margin-top:0">Gộp và so sánh với lớp cùng đề</label><div class="chips">${chip(true,'',esc(S.cur))}${AN.cmp.map((n,i)=>chip(AN.sel.has(n),`anTog(${i})`,esc(n))).join('')}${AN.cmp.length>1?chip(false,'anAll()','Chọn tất cả'):''}</div>`;
+if(drop)h+=`<label>Học sinh được chấm nhiều lần, lấy</label><div class="chips">${chip(S.anAtt!=='best',"anAtt('last')",'Lần cuối')}${chip(S.anAtt==='best',"anAtt('best')",'Lần cao nhất')}</div><small>Không tính ${drop} bài chấm lặp.</small>`;
+h+='</div>'}
+if(!ok.length){o.innerHTML=h+'<div class="card mu">Chưa có bài nào tính được điểm (chưa có bài hoặc chưa nhập đáp án).</div>';return}
+const ts=ok.map(d=>d.s.t),n=ts.length,m=mxs(lo),av=a=>a.length?sum(a)/a.length:0,half=a=>a.filter(t=>t>=m/2-1e-9).length/a.length,
+g=[ts.filter(t=>t>=.8*m),ts.filter(t=>t>=.65*m&&t<.8*m),ts.filter(t=>t>=.5*m&&t<.65*m),ts.filter(t=>t<.5*m)];
+h+=`<div class="card"><h2>${multi?'Gộp '+lots.length+' lớp':'Tổng quan'}</h2><b>${n}</b> học sinh · TB <b>${fmt(av(ts))}</b> · trung vị <b>${fmt(med(ts))}</b><br>Cao nhất ${fmt(Math.max(...ts))} · thấp nhất ${fmt(Math.min(...ts))} · từ ${fmt(m/2)} điểm trở lên <b>${pc(half(ts))}</b><br><small>Giỏi ${g[0].length} · Khá ${g[1].length} · Đạt ${g[2].length} · Chưa đạt ${g[3].length}${miss?` · ${miss} bài chưa tính được điểm`:''}</small></div>`;
+const w=m<=12?1:2,nb=Math.max(1,Math.ceil(m/w-1e-9)),bins=Array(nb).fill(0);ts.forEach(t=>bins[Math.min(nb-1,Math.max(0,Math.floor(t/w+1e-9)))]++);const top=Math.max(...bins);
+h+=`<div class="card"><h2>Phổ điểm</h2><div class="hist">${bins.map((c,i)=>`<div><span>${c||''}</span><i class="${(i+1)*w<=m/2+1e-9?'lo':''}" style="height:${c/top*100}px"></i><small>${fmt(i*w)}–${fmt(Math.min(m,(i+1)*w))}</small></div>`).join('')}</div><small>Mỗi cột tính từ mốc đầu đến dưới mốc sau, riêng cột cuối gồm cả ${fmt(m)}.</small></div>`;
+if(multi)h+=`<div class="card"><h2>So sánh các lớp</h2><div class="tw"><table class="cmpt"><tr><th>Lớp</th><th>Số HS</th><th>TB</th><th>Trung vị</th><th>Từ ${fmt(m/2)}</th></tr>${lots.map(l=>{const a=ok.filter(d=>d.r.lo===l).map(d=>d.s.t);return`<tr><td>${esc(l)}</td><td>${a.length}</td>${a.length?`<td>${fmt(av(a))}</td><td>${fmt(med(a))}</td><td>${pc(half(a))}</td>`:'<td>–</td><td>–</td><td>–</td>'}</tr>`}).join('')}</table></div></div>`;
+const ms=[...new Set(ok.map(d=>+d.r.made))].sort((a,b)=>a-b);if(!ms.includes(AN.md))AN.md=ms[0];
+const md=AN.md,D=ok.filter(d=>+d.r.made===md),N=D.length,k=S.los[D[0].r.lo].keys[md],K1=kp1(k.p1),K2=kp2(k.p2),K3=kp3(k.p3),[n1,n2,n3]=lo.n,it=[];
+const top1=w=>Object.entries(w).sort((a,b)=>b[1]-a[1])[0],who=d=>d.r.name||(d.r.sbd?'SBD '+d.r.sbd:'Chưa có tên');
+const add=(nm,sh,f,x,ans)=>it.push({n:nm,sh,f,rate:av(D.map(f)),x,wr:D.filter(d=>f(d)<1).sort((a,b)=>byName(a.r,b.r)).map(d=>({nm:who(d),lo:d.r.lo,a:ans(d.r)}))});
+for(let q=0;q<n1;q++){const w={};D.forEach(({r})=>{if(r.p1[q]!==K1[q])w[r.p1[q]]=(w[r.p1[q]]||0)+1});const t=top1(w),c=v=>v==='-'?'bỏ trống':'ABCD'.includes(v)?v:'không rõ';
+add('Phần I · Câu '+(q+1),'I.'+(q+1),d=>d.s.c1[q],'Đáp án '+(K1[q]||'?')+(t?` · nhiều em chọn ${c(t[0])} (${pc(t[1]/N)})`:''),r=>'chọn '+c(r.p1[q]))}
+for(let q=0;q<n2;q++){const w=[0,1,2,3].map(j=>D.filter(({r})=>r.p2[q*4+j]!==K2[q*4+j]).length),j=w.indexOf(Math.max(...w));
+add('Phần II · Câu '+(q+1),'II.'+(q+1),d=>d.s.c2[q],w[j]?`Ý ${'abcd'[j]} sai nhiều nhất (${pc(w[j]/N)})`:'Không ý nào sai',r=>'sai '+[0,1,2,3].filter(j=>r.p2[q*4+j]!==K2[q*4+j]).map(j=>`${'abcd'[j]} (chọn ${p2t(r.p2[q*4+j])})`).join(', '))}
+for(let q=0;q<n3;q++){const w={};D.forEach(({r})=>{if(!eq(r.p3[q],K3[q])){const v=r.p3[q]||'bỏ trống';w[v]=(w[v]||0)+1}});const t=top1(w);
+add('Phần III · Câu '+(q+1),'III.'+(q+1),d=>d.s.c3[q],'Đáp án '+(K3[q]||'?')+(t?` · hay gặp: ${t[0]} (${pc(t[1]/N)})`:''),r=>'ghi '+(r.p3[q]||'bỏ trống'))}
+const bar=i=>`<details class="it"><summary><div><b>${i.n}</b><span>${pc(i.rate)} đúng · ${lv(i.rate)}</span></div><div class="bar ${i.rate<.5?'lo':''}"><i style="width:${i.rate*100}%"></i></div><small>${esc(i.x)}</small></summary><div class="wl">${i.wr.length?`<b>${i.wr.length} em làm sai:</b>${i.wr.map(s=>`<div>${esc(s.nm)}${multi?` <small>(${esc(s.lo)})</small>`:''} · ${esc(s.a)}</div>`).join('')}`:'Không em nào làm sai.'}</div></details>`;
+h+=`<div class="card"><label style="margin-top:0">Phân tích câu theo mã đề</label><select onchange="AN.md=+this.value;rA()">${ms.map(x=>`<option value="${x}"${x===md?' selected':''}>${md2(x)}</option>`).join('')}</select><small>${N} học sinh làm mã đề này. Bấm vào một câu để xem em nào làm sai.</small></div>`;
+h+=`<div class="card"><h2>10 câu sai nhiều nhất</h2>${it.slice().sort((a,b)=>a.rate-b.rate).slice(0,10).map(bar).join('')}</div>`;
+if(multi)h+=`<div class="card"><h2>Tỷ lệ đúng từng câu theo lớp</h2><div class="tw"><table class="cmpt"><tr><th>Câu</th>${lots.map(l=>`<th>${esc(l)}</th>`).join('')}</tr>${it.map(i=>`<tr><td>${i.sh}</td>${lots.map(l=>{const a=D.filter(d=>d.r.lo===l);if(!a.length)return'<td>–</td>';const p=av(a.map(i.f));return`<td class="${p<.5?'weak':''}">${pc(p)}</td>`}).join('')}</tr>`).join('')}</table></div><small>Ô đỏ: dưới một nửa làm đúng.</small></div>`;
+h+=`<div class="card"><details><summary style="margin:0">Xem tất cả câu</summary>${it.map(bar).join('')}</details></div>`;
+o.innerHTML=h}
 /* ---- quét và chấm tự động bằng camera ---- */
 const LIVE={on:false,state:'idle',stream:null,n:0,stable:0,prev:null,cool:0,last:null,lc:document.createElement('canvas'),wl:null,tm:null,ac:null},SECS=[2,4,6,8],sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function secChips(){const v=S.liveSec||4;document.querySelectorAll('.secs').forEach(e=>{e.innerHTML=SECS.map(x=>`<button class="${x===v?'on':''}" onclick="setSec(${x})">${x}s</button>`).join('')})}
