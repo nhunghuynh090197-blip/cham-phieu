@@ -278,7 +278,7 @@ lo.n=lo.n.map((n,i)=>Math.min(n,mx[i]));[0,1,2].forEach(i=>{$('#pr'+i).hidden=mx
 const ks=Object.keys(lo.keys).map(Number).sort((a,b)=>a-b);if(!ks.includes(km))km=ks.length?ks[0]:null;
 $('#chips').innerHTML=ks.map(m=>`<button class="${m===km?'on':''}" onclick="km=${m};rE()">${md2(m)}</button>`).join('')||'<small>Chưa có mã đề nào.</small>';
 $('#kf').hidden=km===null;$('#kf2').hidden=mx[1]===0;$('#kf3').hidden=mx[2]===0;if(km!==null){const k=lo.keys[km];$('#k1').value=k.p1;$('#k2').value=k.p2;$('#k3').value=k.p3;$('#kx').value=k.ex||'';cnt()}
-pdlShow({a4:['OKE_A4_40TN_8DS_6TLN','OKE_A4_40TN_8DS_6TLN_tu_luan'],bgd:['BoGD_A4'],h24:['NuaTo_24TN_6DS'],h32:['NuaTo_32TN_4DS'],cp:['OKE_cat_phach','OKE_cat_phach_tu_luan']}[lo.tpl]||[]);
+pdlShow();
 $('#th').value=S.th;$('#ros').value=lo.roster.map(r=>(r.sbd?r.sbd+'\t':'')+r.name).join('\n');$('#rosn').textContent=lo.roster.length+' học sinh';rcp()}
 async function setTpl(v){const lo=LO();lo.tpl=v;lo.n=[TJ[v].p1.length,TJ[v].p2.length,TJ[v].p3.length];sv0();rE()}
 function tt(){const lo=LO(),p=lo.pp.map((v,i)=>v*lo.n[i]),m=sum(p);[0,1,2].forEach(i=>{$('#s'+i).textContent=`${lo.n[i]} câu × ${fmt(lo.pp[i])} = ${fmt(p[i])} điểm`});
@@ -507,10 +507,14 @@ const wb=XLSX.utils.book_new(),sheet=(d,n)=>{const ws=XLSX.utils.aoa_to_sheet(d)
 sheet(rows,'Điểm');if(extra.length)sheet([head].concat(extra),'Ngoài danh sách');
 dlb('Diem-'+fn+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))}
 /* tải phiếu qua app (dùng được bản đã lưu khi mất mạng); tìm trong thư mục phieu_in rồi đến thư mục gốc */
-/* Phiếu in: tải sẵn file để nút Lưu/Gửi mở được ngay (iPhone bắt buộc), nút Tải là đường link thật (Android) */
+/* Phiếu in: một nút mở danh sách; iPhone/iPad mở bảng chia sẻ, Android và máy tính tải file */
 const PDF={};
-function pdlShow(L){const box=$('#pdl');box.innerHTML=L.map(f=>{const t=f.endsWith('tu_luan')?'Phiếu có tự luận':'Phiếu in';
-return `<a class="btn alt" id="pa_${f}" href="phieu_in/${f}.pdf" download="${f}.pdf" target="_blank" rel="noopener">⬇ Tải ${t}</a><button type="button" class="btn alt" onclick="pdlShare('${f}')">📤 Lưu / Gửi ${t}</button>`}).join('');L.forEach(pdlLoad)}
+const PHIEU=[['OKE_A4_40TN_8DS_6TLN','A4 – 40 TN, 8 Đ/S, 6 trả lời ngắn'],['OKE_A4_40TN_8DS_6TLN_tu_luan','A4 – 40 TN, 8 Đ/S, 6 trả lời ngắn (có tự luận)'],['BoGD_A4','Mẫu Bộ GD&ĐT – A4'],['NuaTo_24TN_6DS','Nửa tờ A4 – 24 TN, 6 Đ/S'],['NuaTo_32TN_4DS','Nửa tờ A4 – 32 TN, 4 Đ/S'],['OKE_cat_phach','Cắt phách'],['OKE_cat_phach_tu_luan','Cắt phách (có tự luận)']];
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(navigator.userAgent);
+let pdlOpen=false;
+function pdlShow(){const box=$('#pdl');box.style.display='block';
+box.innerHTML=`<button type="button" class="btn alt" style="width:100%" onclick="pdlOpen=!pdlOpen;pdlShow()">⬇ Tải phiếu in ${pdlOpen?'▲':'▼'}</button>`+(pdlOpen?PHIEU.map(([f,t])=>`<div style="margin-top:8px">${IOS?`<button type="button" class="btn alt" style="width:100%" onclick="pdlShare('${f}')">${t}</button>`:`<a class="btn alt" style="display:block" id="pa_${f}" href="phieu_in/${f}.pdf" download="${f}.pdf">${t}</a>`}${ANDROID?`<small><a href="#" onclick="pdlShare('${f}');return false">📤 Gửi qua Zalo/Drive</a></small>`:''}</div>`).join('')+'<small style="display:block;margin-top:8px">Khi in: chọn khổ A4, tỉ lệ 100% (Actual size), không chọn “Fit to page”.</small>':'');
+if(pdlOpen)PHIEU.forEach(p=>pdlLoad(p[0]))}
 async function pdlLoad(f){if(!PDF[f])for(const u of['phieu_in/'+f+'.pdf',f+'.pdf']){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();if((await b.slice(0,5).text())!=='%PDF-')continue;PDF[f]={u,file:new File([b],f+'.pdf',{type:'application/pdf'})};break}catch(e){}}
 const a=document.getElementById('pa_'+f);if(a&&PDF[f])a.setAttribute('href',PDF[f].u);return PDF[f]}
 async function pdlShare(f){const p=PDF[f];
