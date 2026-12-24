@@ -83,9 +83,9 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (7083 trên phiếu 3 cột: học sinh tô 083).</small>
 </div>
 <div class="kw" hidden><div class="row"><input id="nm0" type="number" min="0" inputmode="numeric" placeholder="Mã đề mới"><button onclick="addm()">Thêm mã đề</button></div></div>
-<div class="kw" hidden><div class="row"><label class="btn" for="fa">Chọn / chụp ảnh đáp án</label></div>
+<div class="kw" hidden><div class="row"><label class="btn" for="fo">Chụp / chọn ảnh (đọc trên máy)</label><label class="btn alt" for="fa">Đọc bằng Google (dự phòng)</label><input id="fo" type="file" accept="image/*" multiple hidden onchange="ocrKeys([...this.files]);this.value=''"></div>
 <input id="fa" type="file" accept="image/*,application/pdf" multiple hidden onchange="aiKeys([...this.files]);this.value=''">
-<small>Chụp thẳng, rõ cả bảng; đáp án nhiều trang thì chọn cùng lúc. Máy đọc xong sẽ cho xem lại rồi mới lưu. Cần có mạng. <a href="#" onclick="aiSetup();return false" style="color:var(--ac)">Cài mã đọc ảnh (làm 1 lần)</a></small></div>
+<small>Chụp thẳng, rõ cả bảng; đáp án nhiều trang thì chọn cùng lúc. Máy đọc xong sẽ cho xem lại rồi mới lưu. Đọc trên máy không cần mạng; chỉ đọc bằng Google mới cần mạng và mã. <a href="#" onclick="aiSetup();return false" style="color:var(--ac)">Cài mã đọc ảnh (làm 1 lần)</a></small></div>
 <p id="imsg" class="wa" style="margin:8px 0 0"></p>
 <div class="chips" id="chips"></div>
 <div id="kf" hidden>
@@ -323,6 +323,82 @@ else{await need(MU,'mammoth');l=pW((await mammoth.extractRawText({arrayBuffer:aw
 if(!l.length)throw'Không tìm thấy đáp án trong file. Hãy xem file mẫu hoặc nhập thủ công.';
 l.forEach(x=>{const k=lo.keys[x.m]={p1:x.p1,p2:x.p2,p3:x.p3},f=x.full;if(/^\d{2,}$/.test(f||'')&&f!==String(x.m).padStart(TP(lo).md.length,'0'))k.lb=f});km=l[0].m;sv0();rE();im(`Đã nhập ${l.length} mã đề (${l.map(x=>md2(x.m)).join(', ')}). Hãy kiểm tra lại từng mã đề, nhất là khi nhập từ Word.`)}catch(e){im(typeof e==='string'?e:'Không đọc được file này.')}}
 function tpl0(){csvOut('dap-an-mau.csv',[['Mã đề','Phần I','Phần II','Phần III'],['1','ABCD'.repeat(10),'ĐSĐS'.repeat(8),'0,25; 12; -3,5; 1,5; 7; 30']])}
+const KT=[["A",24,22,"AQA8AAA8AAB+AABuAABuAADPAADHAACHgAGHgAGDgAEDwAMBwAMBwAf/4Af/4AYA8AwA8AwAcAwAeBgAeBgAfP8B/w=="],["B",20,22,"Af/+Af/4HAPBwDwcAcHAHBwBwcA8HAOBwPAf/gH/+BwB4cAOHADxwA8cAPHADxwA4cAeH//P//A="],["C",20,22,"AQD/gH5+DgBhwAI4ADeAA3gABwAAcAAPAADwAA8AAPAABwAAcAAHgAB4ABOAAxwAMOAHB8PwD/w="],["D",22,22,"H//gB//wHAPgcAPBwAeHAB4cADxwAPHAA8cABxwAHHAAccABxwAPHAA8cADxwAOHAB4cAPBwB4P//D//gA=="],["Đ",22,22,"H//AB//gHAPgcAPBwAeHAB4cADxwAPHAA8cAB//wHPAAccABxwAPHAA8cADxwAOHAB4cAPBwB4H//D//gA=="],["S",15,22,"BD/h9+cAzAG4A3AA8ADwAfgB/gH/AH8APwAfAB4AHwA+AHwB3AO/Ph/w"],["0",15,22,"BB8A94ODhgMcBzgOcB3gP4A/AH4A/AH4A/AH8B7gOcBzgOMDhwcHvAPg"],["1",12,22,"AQIA4D4H4M4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A4A8P/w=="],["2",14,22,"E/wffGB5gOYDwA8APADwA4AOAHABgA4AcAMAGADABgAwAf//////"],["3",14,22,"F/g++MBzAcwHgA4AeAHABwB4H4AfgAcADgA8AHAB4A+AOgHvnz/w"],["4",16,22,"AQA4AHgAeAD4AfgDOAM4BjgMOBg4GDgwOGA4QDjAeP////8AOAA4ADgAOAA4"],["5",14,22,"F/8f/H/xAAQAEABAAQAEAB/we/AB4AOADwA8AHAD4A7AOwHPvh/g"],["6",15,22,"BA/gf+HAxwGOADgAcADgAcAHn4//ngO8B7gHcA7gHcA7gHOBw4ODngPw"],["7",14,22,"H//////7AGwBgAwAMAGABgAwAMAGABgAwAMAGABgAwAMAGABgAwA"],["8",15,22,"BD+A94ODjgOcBzgOcBzgOODh48D+A/4MDjgO4B/AH4A/AHcBzgOPHgfw"],["9",15,22,"BD8B54cDjgc4B3AO4B3AO4B7gPeB5//H94APABwAOABwAcQDjA4e+D/A"],["A",24,22,"AQA+AAB+AAB/AAD/AADfgADfgAHPgAGPwAGPwAMHwAMH4AcD4AYD8Af/8A//8AwB+BwB+BgA/BgA/DgAfHwA/v4D/w=="],["B",22,22,"H//wD//4H4fgfg/B+D8H4Pwfg/B+D4H4fAf/4B//4H4Pwfgfh+A+H4D8fgPx+A/H4D4fgPh+B8P//j//4A=="],["C",20,22,"AQH/gP//H4Dz8AN+ADfAA/wAD8AA+AAPgAD4AA+AAPgAD4AA/AAPwAN8ADfgAz8AMfgPB//wH/g="],["D",22,22,"H//gH//gPw/g/A/D8B8PwH4/APj8A/PwD8/APz8A/PwD8/APz8A/PwD8/APj8A+PwH4/AfD8H4f//D//gA=="],["Đ",22,22,"H//gH//wHwfgfA/B8B+HwD4fAPx8A/HwB8fAH//wf//B8fAHx8AfHwD8fAPx8A+HwD4fAfB8D4P//D//wA=="],["S",16,22,"AQ/4P/x4HPAM8AzwDPgA/gD/wH/wP/gf/AP+AH4AHoAfwA7ADsAe8Dz/+D/g"],["0",15,22,"BB8A/4PHh48fHzw+eD3wf+D/wf+D/wf+D/wf+D7weeHz4+PHh48H/APg"],["1",12,22,"AQcB8D8P8M8A8A8A8A8A8A8A8A8A8A8A8A8A8A8A8P///w=="],["2",15,22,"BP8D/4cPjA+YHzA+AHwA+AHwA8APgD4AeAHABwAcAHABwAf/3///////"],["3",15,22,"BP8D/4YPjB+YHyA+AHwA+APgD4D+Af4APgA+AD4AfwD+AfwH3B+//j/w"],["4",16,22,"AQA8AHwAfAD8AfwBvAO8AzwGPA48DDwYPDg8MDxwfv///////wA8ADwAPAA8"],["5",15,22,"Bf/j/8f/j/8YADAAYADAAYAD/wf/gB+AHwAfAD4AfwD+Ae4H3B8//D/g"],["6",15,22,"BA/gf+Hhx8GfAz4GfAHwA+AH/4//nw++H/wf+D7wfeD74fPDx8+H/gPw"],["7",14,22,"H////////+wDsAwAcAHADgA4AcAHADwA4AeAHADwA4AeAHgDwA8A"],["8",15,22,"BD+B/4PHj4+eHzweeDz4+fHx48H/A/4fHzwe+D/wf+D/wf+D74+P/gfw"],["9",15,22,"BD8B/4fHjw8+H3we+D3wf+D/wffD5//H/4AfAD4A+QHzA+YPjB4f+D/A"]];
+/* ---- đọc bảng đáp án in, ngay trên máy ---- */
+function knorm(m,w,h){const W=16,H=24,o=new Float32Array(W*H),s=Math.min(W/w,H/h),dx=(W-w*s)/2,dy=(H-h*s)/2;
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let j=0;j<3;j++)for(let i=0;i<3;i++){const X=Math.floor((x+(i+.5)/3-dx)/s),Y=Math.floor((y+(j+.5)/3-dy)/s);if(X>=0&&Y>=0&&X<w&&Y<h&&m[Y*w+X])v++}o[y*W+x]=v/9}
+let a=0;for(const v of o)a+=v;a/=o.length;let n=0;for(let i=0;i<o.length;i++){o[i]-=a;n+=o[i]*o[i]}n=Math.sqrt(n)||1;for(let i=0;i<o.length;i++)o[i]/=n;return o}
+let KN;const ktpl=()=>KN||(KN=KT.map(([c,w,h,b])=>{const s=atob(b),bits=[...s].map(x=>x.charCodeAt(0).toString(2).padStart(8,'0')).join('').replace(/^0*1/,'');return{c,a:w/h,v:knorm([...bits].map(Number),w,h)}}));
+function kclass(g,set){const v=knorm(g.m,g.w,g.h);let best='?',bs=-9;for(const t of ktpl()){if(!set.includes(t.c))continue;let d=0;for(let i=0;i<v.length;i++)d+=v[i]*t.v[i];d-=.25*Math.abs(Math.log(g.w/g.h/t.a));if(d>bs){bs=d;best=t.c}}return{c:best,s:bs}}
+function kcomp(mask,w,h,eight){const seen=new Uint8Array(w*h),st=new Int32Array(w*h),out=[],nb=eight?[-1,0,1,0,0,-1,0,1,-1,-1,1,1,-1,1,1,-1]:[-1,0,1,0,0,-1,0,1];
+for(let p=0;p<w*h;p++){if(!mask[p]||seen[p])continue;let top=0,i=0;st[top++]=p;seen[p]=1;let x0=w,y0=h,x1=0,y1=0;
+while(i<top){const q=st[i++],x=q%w,y=(q-x)/w;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(let k=0;k<nb.length;k+=2){const X=x+nb[k],Y=y+nb[k+1],r=Y*w+X;if(X>=0&&Y>=0&&X<w&&Y<h&&mask[r]&&!seen[r]){seen[r]=1;st[top++]=r}}}
+out.push({x0,y0,x1,y1,n:top,px:st.slice(0,top)})}return out}
+function kcells(g,w,h){const S=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let r=0;for(let x=0;x<w;x++){r+=g[y*w+x];S[(y+1)*(w+1)+x+1]=S[y*(w+1)+x+1]+r}}
+const R=Math.round(w/70),dark=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const a=Math.max(0,x-R),b=Math.max(0,y-R),c=Math.min(w,x+R+1),d=Math.min(h,y+R+1),mean=(S[d*(w+1)+c]-S[b*(w+1)+c]-S[d*(w+1)+a]+S[b*(w+1)+a])/((c-a)*(d-b));dark[y*w+x]=g[y*w+x]<mean*.84?1:0}
+const free=new Uint8Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;free[p]=dark[p]||dark[p-1]||dark[p+1]||dark[p-w]||dark[p+w]?0:1}
+const cells=[];for(const c of kcomp(free,w,h)){const cw=c.x1-c.x0+1,ch=c.y1-c.y0+1;if(cw<w*.025||ch<h*.008||cw>w*.6||ch>h*.3||c.n<cw*ch*.45)continue;
+const L=new Int32Array(ch).fill(1e9),Rr=new Int32Array(ch).fill(-1),T=new Int32Array(cw).fill(1e9),B=new Int32Array(cw).fill(-1);let sx=0,sy=0;
+for(const p of c.px){const x=p%w,y=(p-x)/w,i=x-c.x0,j=y-c.y0;sx+=x;sy+=y;if(x<L[j])L[j]=x;if(x>Rr[j])Rr[j]=x;if(y<T[i])T[i]=y;if(y>B[i])B[i]=y}
+const m=new Uint8Array(cw*ch);for(let j=0;j<ch;j++)for(let i=0;i<cw;i++){const x=c.x0+i,y=c.y0+j;if(dark[y*w+x]&&x>L[j]+1&&x<Rr[j]-1&&y>T[i]+1&&y<B[i]-1)m[j*cw+i]=1}
+const gl=kcomp(m,cw,ch,true).filter(q=>q.n>5).map(q=>{const gw=q.x1-q.x0+1,gh=q.y1-q.y0+1,mm=new Uint8Array(gw*gh);for(const p of q.px){const x=p%cw,y=(p-x)/cw;mm[(y-q.y0)*gw+x-q.x0]=1}return{x0:q.x0,x1:q.x1,y0:q.y0,y1:q.y1,w:gw,h:gh,m:mm}}).sort((a,b)=>a.x0-b.x0);
+cells.push({x:sx/c.n,y:sy/c.n,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,w:cw,h:ch,gl})}return cells}
+function kmerge(a,b){const x0=Math.min(a.x0,b.x0),x1=Math.max(a.x1,b.x1),y0=Math.min(a.y0,b.y0),y1=Math.max(a.y1,b.y1),w=x1-x0+1,h=y1-y0+1,m=new Uint8Array(w*h);for(const g of[a,b])for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(g.m[y*g.w+x])m[(y+g.y0-y0)*w+x+g.x0-x0]=1;return{x0,x1,y0,y1,w,h,m}}
+/* mỗi ô -> các cụm ký tự (tách theo khoảng trắng) */
+function ktok(c){const hs=c.gl.map(g=>g.h).filter(h=>h>c.h*.2).sort((a,b)=>a-b),H=hs[hs.length>>1];if(!H)return[];
+let G=[];for(const g of c.gl){if(g.h>H*1.8)continue;const p=G[G.length-1];if(p&&p.h>H*.55&&g.h>H*.55&&g.x0-p.x1<=3&&Math.max(p.x1,g.x1)-p.x0<H*.9)G[G.length-1]=kmerge(p,g);else G.push(g)}
+const T=[];let prev=null;for(const g of G){const big=g.h>H*.55;let ch='';if(!big){const cy=(g.y0+g.y1)/2,base=Math.max(...G.map(q=>q.h>H*.55?q.y1:0));if(g.w>g.h*1.8&&g.w>H*.2&&cy<base-H*.2&&cy>base-H*.8)ch='-';else if(cy>base-H*.25&&g.h>H*.12&&g.w<H*.4)ch=',';else continue}
+if(!prev||g.x0-prev.x1>H*.42)T.push({l:[],x0:g.x0});const t=T[T.length-1];t.l.push(big?{g,...kclass(g,'ABCDĐS0123456789')}:{c:ch,s:1});t.x1=g.x1;prev=g}
+for(const t of T){t.x=c.x0+(t.x0+t.x1)/2;t.s=t.l.map(e=>e.c).join('')}return T}
+const kletters=T=>{const L=T.flatMap(t=>t.l).filter(e=>e.g);return{s:L.map(e=>{const r=kclass(e.g,'ABCDĐS');return r.s<.45?'?':r.c}).join(''),raw:L.map(e=>e.c).join('')}};
+const kdigits=T=>T.flatMap(t=>t.l).map(e=>e.g?kclass(e.g,'0123456789').c:e.c).join('');
+function ktables(C){const par=C.map((_,i)=>i),f=i=>par[i]===i?i:par[i]=f(par[i]);for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],m=Math.min(a.h,b.h)*.45;if(a.x0-m<b.x1&&b.x0-m<a.x1&&a.y0-m<b.y1&&b.y0-m<a.y1)par[f(i)]=f(j)}
+const g={};C.forEach((c,i)=>(g[f(i)]=g[f(i)]||[]).push(c));return Object.values(g).filter(t=>t.length>=4).sort((a,b)=>Math.min(...a.map(c=>c.y))-Math.min(...b.map(c=>c.y)))}
+function krows(C){const R=[];for(const c of[...C].sort((a,b)=>a.y-b.y)){const r=R[R.length-1];if(r&&c.y-r[r.length-1].y<c.h*.5)r.push(c);else R.push([c])}R.forEach(r=>r.sort((a,b)=>a.x-b.x));return R}
+function readKeyImage(imgs){const codes={},order=[],sh={p2:[],p3:{}};
+const TB=imgs.flatMap(p=>ktables(kcells(p.g,p.w,p.h)));
+
+for(const tb of TB){const R=krows(tb);R.forEach(r=>r.forEach(c=>c.T=ktok(c)));tb.R=R;
+ let k=[],hi=-1;for(let i=0;i<Math.min(3,R.length)&&!k.length;i++){k=R[i].flatMap(c=>c.T).filter(t=>t.l.length>=3&&t.l.length<=5&&t.l.every(e=>e.g&&kclass(e.g,'0123456789').s>.4));if(k.length)hi=i}
+ let cols=k.map(t=>({x:t.x,m:kdigits([t])}));
+ /* cột dữ liệu suy từ các hàng đủ ô, phòng khi dòng mã đề bị mất nét */
+ const D=R.slice(hi+1).filter(r=>r.length>2&&r.slice(1).every(c=>c.T.length===1&&c.T[0].l.length===1&&c.T[0].l[0].g&&/[ABCDĐS]/.test(c.T[0].l[0].c))&&/^\d+$/.test(kdigits(r[0].T)));
+ tb.H={cols:cols.length>=2?cols:null,hi,found:cols,data:D.length>2?D[D.length>>1].slice(1).map(c=>c.x):[]}}
+for(const tb of TB){const H=tb.H,n=H.data.length;if(!H.found.length||n<=H.found.length)continue;
+ const at=H.found.map(f=>H.data.reduce((b,x,i)=>Math.abs(x-f.x)<Math.abs(H.data[b]-f.x)?i:b,0)),
+  d=TB.find(t=>t.H.cols&&t.H.cols.length===n&&H.found.every((f,i)=>t.H.cols[at[i]].m===f.m));
+ H.cols=H.data.map((x,i)=>{const j=at.indexOf(i);return{x,m:d?d.H.cols[i].m:j>=0?H.found[j].m:'?'+(i+1)}})}
+for(const tb of TB){const R=tb.R;
+ let{cols,hi}=tb.H;
+ if(cols){const gap=Math.min(...cols.slice(1).map((c,i)=>c.x-cols[i].x)),V=[];
+  R.slice(hi+1).forEach(r=>{const left=r.filter(c=>c.x<cols[0].x-gap*.6&&c.T.length),q=left.length?parseInt(kdigits(left[0].T)):NaN;
+   const v=cols.map(col=>r.find(c=>Math.abs(c.x-col.x)<gap*.45));if(v.some(c=>c&&c.T.length))V.push({q,v})});
+  const all=V.flatMap(x=>x.v.map(c=>c?kletters(c.T):{s:'',raw:''})),one=all.filter(a=>a.s.length===1),
+   isDS=one.length&&one.filter(a=>/[ĐS]/.test(a.raw)).length>one.length*.7&&one.some(a=>a.raw==='S'),
+   isNum=all.filter(a=>/^[\d]+$/.test(a.raw)).length>all.length*.6;
+  cols.forEach(c=>{if(!codes[c.m]){codes[c.m]={m:c.m,p1:{},p2:[],p3:{}};order.push(c.m)}});
+  let n=0;const ds=cols.map(()=>'');
+  V.forEach(x=>{n++;const q=x.q>0&&x.q<=60?x.q:n;x.v.forEach((c,j)=>{const K=codes[cols[j].m];if(!c||!c.T.length)return;
+    if(isNum){K.p3[q]=kdigits(c.T);return}const a=kletters(c.T).s;
+    if(isDS)ds[j]+=a==='D'?'Đ':a;else if(a.length===4&&/^[ĐDS?]+$/.test(a))K.p2.push(a.replace(/D/g,'Đ'));else if(a.length<=1)K.p1[q]=(a||'?').replace('Đ','D')})});
+  if(isDS)ds.forEach((s,j)=>{for(let i=0;i<s.length;i+=4)codes[cols[j].m].p2.push(s.slice(i,i+4))})}
+ else{/* bảng chung, không ghi mã đề */
+  const col=[];for(const c of tb){const a=kletters(c.T);if(a.s.length!==1||c.T.length!==1)continue;let k=col.find(k=>Math.abs(k.x-c.x)<c.w*.4);if(!k)col.push(k={x:c.x,l:[]});k.l.push({c,a})}
+  const ans=col.filter(k=>k.l.length>=3&&k.l.every(e=>/^[ĐDS]$/.test(e.a.raw))&&k.l.some(e=>e.a.raw!=='D')).sort((a,b)=>a.x-b.x);
+  if(ans.length){const ch=[];ans.forEach(k=>{k.l.sort((a,b)=>a.c.y-b.c.y);for(let i=0;i<k.l.length;i+=4){const p=k.l.slice(i,i+4);ch.push({y:p[0].c.y,x:k.x,h:p[0].c.h,s:p.map(e=>e.a.s.replace('D','Đ')).join('')})}});
+   ch.sort((a,b)=>Math.abs(a.y-b.y)>a.h*2?a.y-b.y:a.x-b.x).forEach(e=>sh.p2.push(e.s))}
+  else for(const r of R){const f=r.filter(c=>c.T.length);if(f.length<2)continue;for(let i=0;i+1<f.length;i+=2){const q=kdigits(f[i].T),v=kdigits(f[i+1].T);if(/^\d{1,2}$/.test(q)&&/^-?\d+(,\d+)?$/.test(v)&&f[i+1].T.every(t=>t.l.every(e=>!e.g||/\d/.test(e.c))))sh.p3[+q]=v}}}
+}
+const shared=[];for(const[k,n]of[['p2','II'],['p3','III']]){const has=k==='p2'?sh.p2.length:Object.keys(sh.p3).length;if(!has)continue;let used=0;order.forEach(m=>{const c=codes[m];if(!(k==='p2'?c.p2.length:Object.keys(c.p3).length)){c[k]=k==='p2'?sh.p2.slice():{...sh.p3};used=1}});if(used)shared.push(n)}
+return{codes:order.map(m=>codes[m]),shared}}
+async function ocrKeys(files){files=files.filter(f=>/^image\//.test(f.type));if(!files.length){im('Hãy chọn ảnh chụp bảng đáp án. File PDF thì dùng nút đọc bằng Google.');return}
+const name0=S.cur;im('Đang đọc ảnh ngay trên máy…');await new Promise(ok=>setTimeout(ok,80));
+try{const imgs=[];for(const f of files){const i=await createImageBitmap(f),k=Math.min(1.6,2000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);
+const d=x.getImageData(0,0,c.width,c.height).data,g=new Uint8Array(c.width*c.height);for(let p=0;p<g.length;p++)g[p]=(d[4*p]*299+d[4*p+1]*587+d[4*p+2]*114)/1000;imgs.push({g,w:c.width,h:c.height})}
+const o=readKeyImage(imgs);if(!o.codes.length)throw'Không thấy bảng đáp án có mã đề. Chụp thẳng, đủ sáng, thấy rõ các đường kẻ.';
+for(let j=0;j<o.codes.length;j++){const c=o.codes[j];if(c.m[0]!=='?')continue;const v=await inp(`Máy chưa đọc rõ mã đề của cột ${c.m.slice(1)} (6 câu đầu: ${Object.values(c.p1).slice(0,6).join('')}). Nhập mã đề:`,'');const m=String(v||'').replace(/\D/g,'');if(!m)throw'Chưa lưu: thiếu mã đề.';c.m=m}
+if(S.cur!==name0)throw'Bạn đã đổi lô, hãy chọn ảnh lại.';im('Đã đọc xong, hãy đối chiếu.');await aiApply(o)}
+catch(e){console.error(e);im(typeof e==='string'?e:'Không đọc được ảnh này. Hãy chụp lại, hoặc dùng nút đọc bằng Google.')}}
 /* ---- nhập đáp án từ ảnh (Gemini) ---- */
 function way(i){document.querySelectorAll('.kw').forEach((e,j)=>e.hidden=i!==j);[...$('#kways').children].forEach((e,j)=>e.className=i===j?'':'alt');im('')}
 const GK='oke_gemini_key',gk=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
