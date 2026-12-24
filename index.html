@@ -333,14 +333,18 @@ Quy tắc: mã đề có thể nằm theo hàng hoặc theo cột. p1: khóa là
 const aiB64=b=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=er;r.readAsDataURL(b)});
 async function aiPart(f){if(f.type==='application/pdf')return{inline_data:{mime_type:f.type,data:await aiB64(f)}};
 const i=await createImageBitmap(f),k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}}}
-async function aiCall(parts,key){let st=0;for(const m of['gemini-flash-latest','gemini-flash-lite-latest']){
+async function aiCall(parts,key){let st=0;const seen=[];for(let round=0;round<2;round++){if(round){if(!seen.some(x=>[500,503,'quá lâu'].includes(x)))break;await new Promise(ok=>setTimeout(ok,4000))}
+for(const m of['gemini-flash-latest','gemini-3.6-flash','gemini-flash-lite-latest','gemini-3.5-flash-lite']){
 for(const fast of[true,false]){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000),cfg={responseMimeType:'application/json',temperature:0};if(fast)cfg.thinkingConfig={thinkingLevel:'low'};
 try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:cfg})});
 if(r.ok){const d=await r.json();return JSON.parse(d.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''))}st=r.status}
 catch(e){if(e.name!=='AbortError')throw e;st='quá lâu'}finally{clearTimeout(tm)}
 if(st!==400)break}
+seen.push(st);
 if(![400,404,429,500,503,'quá lâu'].includes(st))break}
-throw st===429?'Đã hết lượt đọc miễn phí, chờ vài phút rồi thử lại.':st===400||st===401||st===403?'Mã API không dùng được. Bấm "Cài mã đọc ảnh" để dán lại.':`Máy đọc ảnh đang bận hoặc lỗi (${st}). Thử lại sau.`}
+if(![404,429,500,503,'quá lâu'].includes(st))break}
+if(seen.some(x=>x===500||x===503))st=503;
+throw st===429?'Đã hết lượt đọc miễn phí, chờ vài phút rồi thử lại.':st===400||st===401||st===403?'Mã API không dùng được. Bấm "Cài mã đọc ảnh" để dán lại.':`Máy đọc ảnh của Google đang quá tải hoặc lỗi (${st}). Thử lại sau vài phút, hoặc dùng "Nhập Excel".`}
 async function aiKeys(files){if(!files.length)return;const key=gk()||await aiSetup();if(!key)return;const name0=S.cur;let sec=0;im('Đang đọc ảnh đáp án…');const tick=setInterval(()=>im(`Đang đọc ảnh đáp án… ${++sec} giây`),1000);
 try{const o=await aiCall([{text:AIP},...await Promise.all(files.map(aiPart))],key);if(S.cur!==name0)throw'Bạn đã đổi lô, hãy chọn ảnh lại.';clearInterval(tick);im('Đã đọc xong, hãy đối chiếu.');await aiApply(o)}
 catch(e){im(typeof e==='string'?e:'Không đọc được. Kiểm tra mạng hoặc chụp lại rõ hơn.')}finally{clearInterval(tick)}}
