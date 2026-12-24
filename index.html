@@ -80,7 +80,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div class="row" id="kways"><button class="alt" onclick="way(0)">Nhập Excel</button><button class="alt" onclick="way(1)">Nhập thủ công</button><button class="alt" onclick="way(2)">Ảnh đáp án</button></div>
 <div class="kw" hidden><div class="row"><label class="btn alt" for="fx">Từ Excel / CSV</label><label class="btn alt" for="fw">Từ Word</label></div>
 <input id="fx" type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this.files[0],'x');this.value=''"><input id="fw" type="file" accept=".docx" hidden onchange="imp(this.files[0],'w');this.value=''">
-<small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (101 trên phiếu 2 cột thành 01).</small>
+<small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (7083 trên phiếu 3 cột: học sinh tô 083).</small>
 </div>
 <div class="kw" hidden><div class="row"><input id="nm0" type="number" min="0" inputmode="numeric" placeholder="Mã đề mới"><button onclick="addm()">Thêm mã đề</button></div></div>
 <div class="kw" hidden><div class="row"><label class="btn" for="fa">Chọn / chụp ảnh đáp án</label></div>
@@ -158,7 +158,7 @@ const dlg=h=>new Promise(ok=>{const d=$('#dlg');d.innerHTML='<div class="bx">'+h
 const ask=m=>dlg(`<p>${esc(m)}</p><div class="row"><button class="alt" onclick="_dk(false)">Hủy</button><button onclick="_dk(true)">Đồng ý</button></div>`),info=m=>dlg(`<p>${esc(m)}</p><button onclick="_dk(1)">OK</button>`),
 inp=(t,v)=>dlg(`<p>${esc(t)}</p><input id="dli" value="${esc(v||'')}"><div class="row"><button class="alt" onclick="_dk(null)">Hủy</button><button onclick="_dk(document.getElementById('dli').value)">OK</button></div>`);
 const kp1=s=>String(s||'').toUpperCase().replace(/[^ABCD?]/g,''),kp2=s=>String(s||'').toUpperCase().replace(/Đ/g,'D').replace(/[^DS?]/g,''),kp3=s=>String(s||'').trim().split(/[\s;]+/).filter(Boolean);
-const fmt=n=>(Math.round(n*100)/100).toString().replace('.',','),pc=x=>Math.round(x*100)+'%',sum=a=>a.reduce((x,y)=>x+y,0),md2=n=>n===null||n===undefined||isNaN(n)?'':String(n).padStart(2,'0'),norm=s=>String(s).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
+const fmt=n=>(Math.round(n*100)/100).toString().replace('.',','),pc=x=>Math.round(x*100)+'%',sum=a=>a.reduce((x,y)=>x+y,0),md2=n=>{if(n===null||n===undefined||isNaN(n))return'';const lo=typeof LO==='function'&&LO(),k=lo&&lo.keys[n];return k&&k.lb||String(n).padStart(lo?TP(lo).md.length:2,'0')},norm=s=>String(s).normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 const mxs=lo=>sum(lo.pp.map((p,i)=>p*lo.n[i])),num=s=>s&&s!=='*'?parseFloat(String(s).replace(',','.')):NaN,eq=(a,b)=>{const x=num(a),y=num(b);return !isNaN(x)&&!isNaN(y)&&Math.abs(x-y)<1e-9};
 /* ---- xử lý ảnh ---- */
 function prep(c){const w=c.width,h=c.height,im=c.getContext('2d').getImageData(0,0,w,h),q=im.data,n=w*h,g=new Uint8Array(n);
@@ -286,9 +286,9 @@ $('#tt').innerHTML=`Tổng điểm: <b class="${Math.abs(m-10)>.005?'wa':'ok'}">
 function sn(i,v){const lo=LO(),T=TP(lo),mx=[T.p1.length,T.p2.length,T.p3.length];lo.n[i]=Math.max(0,Math.min(mx[i],parseInt(v)||0));tt();cnt();sv0()}
 function sq(i,v){LO().pp[i]=parseFloat(v)||0;tt();sv0()}
 function cnt(){if(km===null)return;const lo=LO(),k=lo.keys[km],c=[kp1(k.p1).length,kp2(k.p2).length,kp3(k.p3).length],n=[lo.n[0],lo.n[1]*4,lo.n[2]],u=['câu','ý','đáp án'];c.forEach((x,i)=>{const e=$('#cn'+(i+1));e.textContent=`${x}/${n[i]} ${u[i]}`;e.className=x===n[i]?'ok':'wa'});const q=parseEx(k.ex,lo.n),e=$('#cnx');e.textContent=q.bad.length?'Chưa hiểu: '+q.bad.join('; '):Object.keys(q.o).length?`Đang áp dụng ${Object.keys(q.o).length} mục đặc biệt.`:'';e.className=q.bad.length?'wa':'ok'}
-function sk(){LO().keys[km]={p1:$('#k1').value,p2:$('#k2').value,p3:$('#k3').value,ex:$('#kx').value};cnt();sv0()}
+function sk(){LO().keys[km]={...LO().keys[km],p1:$('#k1').value,p2:$('#k2').value,p3:$('#k3').value,ex:$('#kx').value};cnt();sv0()}
 function sth(){S.th=Math.min(.8,Math.max(.2,+$('#th').value||.4));sv0()}
-function addm(){const T=TP(LO()),v=parseInt($('#nm0').value),mx=Math.pow(10,T.md.length)-1;if(isNaN(v)||v<0||v>mx){im(`Mã đề từ 0 đến ${mx} (phiếu này có ${T.md.length} cột mã đề).`);return}const lo=LO();if(!lo.keys[v])lo.keys[v]={p1:'',p2:'',p3:''};km=v;$('#nm0').value='';im('');sv0();rE()}
+function addm(){const T=TP(LO()),v=parseInt($('#nm0').value),mx=Math.pow(10,T.md.length)-1;if(isNaN(v)||v<0||v>mx){im(`Mã đề từ 0 đến ${mx} (phiếu này có ${T.md.length} cột mã đề).`);return}const lo=LO();if(!lo.keys[v])lo.keys[v]={p1:'',p2:'',p3:''};const t=$('#nm0').value.trim();if(t.length>1&&t!==String(v).padStart(T.md.length,'0'))lo.keys[v].lb=t;km=v;$('#nm0').value='';im('');sv0();rE()}
 async function delm(){if(await ask(`Xóa đáp án mã đề ${md2(km)}?`)){delete LO().keys[km];sv0();rE()}}
 function rcp(){const o=Object.keys(S.los).filter(n=>n!==S.cur&&Object.keys(S.los[n].keys).length);$('#cpb').hidden=!o.length;$('#cpf').innerHTML=o.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}
 async function cpKeys(){const src=$('#cpf').value,so=S.los[src],lo=LO();if(!so||src===S.cur)return;
@@ -308,45 +308,48 @@ const rdl=()=>{$('#rl').innerHTML=LO().roster.map(r=>`<option value="${esc(r.nam
 const XU='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js',MU='https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
 const need=(u,g)=>window[g]?Promise.resolve():new Promise((ok,er)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>er('Không tải được thư viện đọc file, hãy kiểm tra mạng rồi thử lại.');document.head.appendChild(s)});
 function pX(r,md){if(!r.length)return[];const h=r[0].map(x=>String(x).normalize('NFC').toLowerCase().trim()),ix=re=>h.findIndex(x=>re.test(x)),cm=ix(/m[ãa]/),c3=ix(/(^|\s)(iii|3)\s*$/),c2=ix(/(^|\s)(ii|2)\s*$/),c1=ix(/(^|\s)(i|1)\s*$/);
-if(cm<0||c1<0)return[];const o=[];for(const w of r.slice(1)){const m=parseInt(w[cm]);if(isNaN(m))continue;o.push({m:m%md,p1:String(w[c1]),p2:c2>=0?String(w[c2]):'',p3:c3>=0?String(w[c3]):''})}return o}
-function pW(t,md){t=t.normalize('NFC');const re=/m[ãa]\s*đ[ềe]\s*[:\-]?\s*(\d{1,4})/gi,ps=[];let m;while((m=re.exec(t)))ps.push({m:+m[1]%md,i:m.index,e:re.lastIndex});
+if(cm<0||c1<0)return[];const o=[];for(const w of r.slice(1)){const m=parseInt(w[cm]);if(isNaN(m))continue;o.push({m:m%md,full:String(w[cm]).trim(),p1:String(w[c1]),p2:c2>=0?String(w[c2]):'',p3:c3>=0?String(w[c3]):''})}return o}
+function pW(t,md){t=t.normalize('NFC');const re=/m[ãa]\s*đ[ềe]\s*[:\-]?\s*(\d{1,4})/gi,ps=[];let m;while((m=re.exec(t)))ps.push({m:+m[1]%md,full:m[1],i:m.index,e:re.lastIndex});
 const bl=ps.length?ps.map((p,k)=>({m:p.m,s:t.slice(p.e,k+1<ps.length?ps[k+1].i:t.length)})):[{m:km===null?1:km,s:t}],out=[];
 for(const b of bl){const s=b.s,i2=s.search(/ph[ầa]n\s*(?:II|2)(?![I\d])/i),i3=s.search(/ph[ầa]n\s*(?:III|3)(?!\d)/i),e1=i2>=0?i2:i3>=0?i3:s.length,s1=s.slice(0,e1),s2=i2>=0?s.slice(i2,i3>i2?i3:s.length):'',s3=i3>=0?s.slice(i3):'';
 const a=[];for(const x of s1.matchAll(/(\d{1,2})\s*[.\-:)]*\s*([ABCD])(?![A-Za-zÀ-ỹ])/g)){const q=+x[1];if(q>=1&&q<=40&&!a[q-1])a[q-1]=x[2]}
 const p1=[...Array(a.length)].map((_,i)=>a[i]||'?').join('');
 let ds=[...s2.replace(/c[âa]u\s*\d+/gi,' ').matchAll(/(?<![A-Za-zÀ-ỹ])(Đ(?:úng)?|S(?:ai)?)(?![A-Za-zÀ-ỹ])/gi)].map(x=>/^s/i.test(x[1])?'S':'D');if(ds.length>32)ds=ds.slice(-32);
 const nums=(s3.replace(/ph[ầa]n\s*(?:III|3)/i,' ').replace(/c[âa]u\s*\d+\s*[:.\-)]?/gi,' ').match(/-?\d+(?:[.,]\d+)?/g)||[]).slice(0,6);
-if(p1)out.push({m:b.m,p1,p2:ds.join(''),p3:nums.join(' ')})}return out}
+if(p1)out.push({m:b.m,full:b.full,p1,p2:ds.join(''),p3:nums.join(' ')})}return out}
 async function imp(f,k){if(!f)return;im('Đang đọc file…');const lo=LO(),md=Math.pow(10,TP(lo).md.length);try{let l=[];
 if(k==='x'){await need(XU,'XLSX');const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:'string'}):XLSX.read(await f.arrayBuffer(),{type:'array'});l=pX(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}),md)}
 else{await need(MU,'mammoth');l=pW((await mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value,md)}
 if(!l.length)throw'Không tìm thấy đáp án trong file. Hãy xem file mẫu hoặc nhập thủ công.';
-l.forEach(x=>{lo.keys[x.m]={p1:x.p1,p2:x.p2,p3:x.p3}});km=l[0].m;sv0();rE();im(`Đã nhập ${l.length} mã đề (${l.map(x=>md2(x.m)).join(', ')}). Hãy kiểm tra lại từng mã đề, nhất là khi nhập từ Word.`)}catch(e){im(typeof e==='string'?e:'Không đọc được file này.')}}
+l.forEach(x=>{const k=lo.keys[x.m]={p1:x.p1,p2:x.p2,p3:x.p3},f=x.full;if(/^\d{2,}$/.test(f||'')&&f!==String(x.m).padStart(TP(lo).md.length,'0'))k.lb=f});km=l[0].m;sv0();rE();im(`Đã nhập ${l.length} mã đề (${l.map(x=>md2(x.m)).join(', ')}). Hãy kiểm tra lại từng mã đề, nhất là khi nhập từ Word.`)}catch(e){im(typeof e==='string'?e:'Không đọc được file này.')}}
 function tpl0(){csvOut('dap-an-mau.csv',[['Mã đề','Phần I','Phần II','Phần III'],['1','ABCD'.repeat(10),'ĐSĐS'.repeat(8),'0,25; 12; -3,5; 1,5; 7; 30']])}
 /* ---- nhập đáp án từ ảnh (Gemini) ---- */
 function way(i){document.querySelectorAll('.kw').forEach((e,j)=>e.hidden=i!==j);[...$('#kways').children].forEach((e,j)=>e.className=i===j?'':'alt');im('')}
 const GK='oke_gemini_key',gk=()=>{try{return localStorage.getItem(GK)||''}catch(e){return''}};
 async function aiSetup(){const v=await inp('Dán mã API Gemini (lấy miễn phí tại aistudio.google.com, mục Get API key). Mã chỉ lưu trên máy này.',gk());if(v===null)return gk();try{localStorage.setItem(GK,v.trim())}catch(e){}return v.trim()}
 const AIP=`Đây là ảnh bảng đáp án đề trắc nghiệm. Chép chính xác, không tự giải. Trả về JSON:
-{"codes":[{"m":"mã đề","p1":{"1":"C","2":"D"},"p2":["ĐSĐĐ"],"p3":{"1":"31,2"}}],"pts":[điểm 1 câu phần I, điểm tối đa 1 câu phần II, điểm 1 câu phần III],"shared":["II"]}
+{"codes":[{"m":"mã đề (chuỗi, chép đủ mọi chữ số, giữ số 0 ở đầu)","p1":{"1":"C","2":"D"},"p2":["ĐSĐĐ"],"p3":{"1":"31,2"}}],"pts":[điểm 1 câu phần I, điểm tối đa 1 câu phần II, điểm 1 câu phần III],"shared":["II"]}
 Quy tắc: mã đề có thể nằm theo hàng hoặc theo cột. p1: khóa là SỐ CÂU, giá trị là chữ A-D; đọc từng ô theo đúng cột số câu, đủ mọi câu, các ô liền nhau giống chữ vẫn phải ghi riêng; ô không đọc được ghi ?. p2: mỗi câu một chuỗi 4 ký tự Đ/S theo ý a,b,c,d (ý có thể đánh số 1-4; bảng dùng D nghĩa là Đ). Nếu câu Đúng/Sai được đánh số nối tiếp phần I (ví dụ câu 25, 26) thì đưa vào p2, không đưa vào p1. p3: khóa là số câu, giữ dấu phẩy và dấu âm. Bỏ phần tự luận. Nếu một phần chỉ có một bảng không ghi mã đề thì chép cho mọi mã đề và ghi số phần đó vào shared. Không có điểm thì ghi 0.`;
 const aiB64=b=>new Promise((ok,er)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=er;r.readAsDataURL(b)});
 async function aiPart(f){if(f.type==='application/pdf')return{inline_data:{mime_type:f.type,data:await aiB64(f)}};
-const i=await createImageBitmap(f),k=Math.min(1,2200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]}}}
+const i=await createImageBitmap(f),k=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return{inline_data:{mime_type:'image/jpeg',data:c.toDataURL('image/jpeg',.85).split(',')[1]}}}
 async function aiCall(parts,key){let st=0;for(const m of['gemini-flash-latest','gemini-flash-lite-latest']){
-const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:{responseMimeType:'application/json',temperature:0}})});
-if(r.ok){const d=await r.json();return JSON.parse(d.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''))}
-st=r.status;if(![404,429,500,503].includes(st))break}
+for(const fast of[true,false]){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),45000),cfg={responseMimeType:'application/json',temperature:0};if(fast)cfg.thinkingConfig={thinkingLevel:'low'};
+try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`,{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{parts}],generationConfig:cfg})});
+if(r.ok){const d=await r.json();return JSON.parse(d.candidates[0].content.parts.filter(p=>!p.thought).map(p=>p.text||'').join(''))}st=r.status}
+catch(e){if(e.name!=='AbortError')throw e;st='quá lâu'}finally{clearTimeout(tm)}
+if(st!==400)break}
+if(![400,404,429,500,503,'quá lâu'].includes(st))break}
 throw st===429?'Đã hết lượt đọc miễn phí, chờ vài phút rồi thử lại.':st===400||st===401||st===403?'Mã API không dùng được. Bấm "Cài mã đọc ảnh" để dán lại.':`Máy đọc ảnh đang bận hoặc lỗi (${st}). Thử lại sau.`}
-async function aiKeys(files){if(!files.length)return;const key=gk()||await aiSetup();if(!key)return;const name0=S.cur;im('Đang đọc ảnh đáp án, chờ khoảng nửa phút…');
-try{const o=await aiCall([{text:AIP},...await Promise.all(files.map(aiPart))],key);if(S.cur!==name0)throw'Bạn đã đổi lô, hãy chọn ảnh lại.';await aiApply(o)}
-catch(e){im(typeof e==='string'?e:'Không đọc được. Kiểm tra mạng hoặc chụp lại rõ hơn.')}}
+async function aiKeys(files){if(!files.length)return;const key=gk()||await aiSetup();if(!key)return;const name0=S.cur;let sec=0;im('Đang đọc ảnh đáp án…');const tick=setInterval(()=>im(`Đang đọc ảnh đáp án… ${++sec} giây`),1000);
+try{const o=await aiCall([{text:AIP},...await Promise.all(files.map(aiPart))],key);if(S.cur!==name0)throw'Bạn đã đổi lô, hãy chọn ảnh lại.';clearInterval(tick);im('Đã đọc xong, hãy đối chiếu.');await aiApply(o)}
+catch(e){im(typeof e==='string'?e:'Không đọc được. Kiểm tra mạng hoặc chụp lại rõ hơn.')}finally{clearInterval(tick)}}
 const aiSeq=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return v;const n=Math.min(60,Math.max(0,...Object.keys(v).map(Number).filter(x=>x>0)));return Array.from({length:n},(_,i)=>String(v[i+1]??'?').trim()||'?')};
 async function aiApply(o){const lo=LO(),T=TP(lo),len=T.md.length,cap=[T.p1.length,T.p2.length,T.p3.length],R=['I','II','III'],w=[],keys={},n=[0,0,0],cnts=[[],[],[]];
 for(const c of o.codes||[]){const full=String(c.m).replace(/\D/g,'');if(!full)continue;const m=+full%Math.pow(10,len);
 if(keys[m])throw`Có hai mã đề cùng tận cùng là ${md2(m)}, phiếu này chỉ có ${len} ô mã đề. Hãy đổi mã đề hoặc chọn phiếu OKE cắt phách (4 ô).`;
 const s1=aiSeq(c.p1),s3=aiSeq(c.p3)||[];const k={p1:kp1(Array.isArray(s1)?s1.join(''):s1),p2:(c.p2||[]).map(x=>kp2(x).replace(/D/g,'Đ')).join(' '),p3:s3.map(x=>String(x).replace(/\s/g,'').replace('.',',')).join(' ')};
-keys[m]=k;[k.p1.length,(c.p2||[]).length,kp3(k.p3).length].forEach((v,i)=>{n[i]=Math.max(n[i],v);cnts[i].push(v)});
+if(full.length>1&&full!==String(m).padStart(len,'0'))k.lb=full;keys[m]=k;[k.p1.length,(c.p2||[]).length,kp3(k.p3).length].forEach((v,i)=>{n[i]=Math.max(n[i],v);cnts[i].push(v)});
 if(full.length>len)w.push(`Mã đề ${full} lưu thành ${md2(m)}: học sinh tô ${len} chữ số cuối.`);
 if(k.p2.includes('?'))w.push(`Mã đề ${md2(m)}, Phần II có chỗ đọc không rõ (dấu ?).`);
 if(kp2(k.p2).length!==(c.p2||[]).length*4)w.push(`Mã đề ${md2(m)}: Phần II có câu không đủ 4 ý.`)}
@@ -356,7 +359,7 @@ L.forEach(m=>{const k=keys[m],a=kp3(k.p3);k.p1=k.p1.padEnd(n[0],'?');while(a.len
 n.forEach((v,i)=>{if(v>cap[i])w.push(`Phần ${R[i]} có ${v} câu nhưng phiếu đang chọn chỉ có ${cap[i]} câu. Hãy đổi loại phiếu.`);if(new Set(cnts[i]).size>1)w.push(`Phần ${R[i]}: số câu các mã đề không bằng nhau.`)});
 if((o.shared||[]).length)w.push(`Phần ${o.shared.join(', ')} chỉ có một bảng chung nên áp dụng cho mọi mã đề. Nếu đề có trộn phần này, hãy sửa lại.`);
 const pp=lo.pp.map((v,i)=>+(o.pts||[])[i]>0?+o.pts[i]:v),tong=sum(pp.map((v,i)=>v*Math.min(n[i],cap[i])));
-const h=L.map(m=>`<p style="word-break:break-word"><b>Mã đề ${md2(+m)}</b><br>I (${keys[m].p1.length}): ${esc(keys[m].p1.replace(/(.{5})/g,'$1 '))}<br>II: ${esc(keys[m].p2||'–')}<br>III: ${esc(keys[m].p3.split(' ').join(' ; ')||'–')}</p>`).join('');
+const h=L.map(m=>`<p style="word-break:break-word"><b>Mã đề ${esc(keys[m].lb||md2(+m))}</b><br>I (${keys[m].p1.length}): ${esc(keys[m].p1.replace(/(.{5})/g,'$1 '))}<br>II: ${esc(keys[m].p2||'–')}<br>III: ${esc(keys[m].p3.split(' ').join(' ; ')||'–')}</p>`).join('');
 const yes=await dlg(`<div style="max-height:65vh;overflow:auto"><p><b>Đối chiếu với giấy trước khi lưu</b></p>${h}<p>Số câu: ${n.join(' / ')}. Điểm mỗi câu: ${pp.map(fmt).join(' / ')}. Tổng ${fmt(tong)} điểm.</p>${w.map(x=>`<p class="wa">${esc(x)}</p>`).join('')}</div><div class="row"><button class="alt" onclick="_dk(false)">Hủy</button><button onclick="_dk(true)">Lưu đáp án</button></div>`);
 if(!yes){im('Chưa lưu gì.');return}
 if(n.some((v,i)=>v>cap[i])){im('Chưa lưu: hãy chọn loại phiếu đủ số câu rồi đọc lại.');return}
