@@ -83,9 +83,10 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (7083 trên phiếu 3 cột: học sinh tô 083).</small>
 </div>
 <div class="kw" hidden><div class="row"><input id="nm0" type="number" min="0" inputmode="numeric" placeholder="Mã đề mới"><button onclick="addm()">Thêm mã đề</button></div></div>
-<div class="kw" hidden><div class="row"><label class="btn" for="fo">Chụp / chọn ảnh (đọc trên máy)</label><label class="btn alt" for="fa">Đọc bằng Google (dự phòng)</label><input id="fo" type="file" accept="image/*" multiple hidden onchange="ocrKeys([...this.files]);this.value=''"></div>
+<div class="kw" hidden><div class="row"><label class="btn" for="fo">Chụp / chọn ảnh (đọc trên máy)</label><label class="btn alt" for="fa">Đọc bằng Google (dự phòng)</label><input id="fo" type="file" accept="image/*" multiple hidden onchange="kadd([...this.files]);this.value=''"></div>
+<div id="kpg" hidden><p id="kpn" style="margin:8px 0"></p><div class="row"><label class="btn alt" for="fo">+ Thêm trang</label><button onclick="kgo()">Đọc đáp án</button><button class="alt" onclick="kclr()">Chọn lại</button></div></div>
 <input id="fa" type="file" accept="image/*,application/pdf" multiple hidden onchange="aiKeys([...this.files]);this.value=''">
-<small>Chụp thẳng, rõ cả bảng; đáp án nhiều trang thì chọn cùng lúc. Máy đọc xong sẽ cho xem lại rồi mới lưu. Đọc trên máy không cần mạng; chỉ đọc bằng Google mới cần mạng và mã. <a href="#" onclick="aiSetup();return false" style="color:var(--ac)">Cài mã đọc ảnh (làm 1 lần)</a></small></div>
+<small>Chụp thẳng, rõ cả bảng; đáp án nhiều trang thì thêm lần lượt từng trang rồi bấm “Đọc đáp án”. Máy đọc xong sẽ cho xem lại rồi mới lưu. Đọc trên máy không cần mạng; chỉ đọc bằng Google mới cần mạng và mã. <a href="#" onclick="aiSetup();return false" style="color:var(--ac)">Cài mã đọc ảnh (làm 1 lần)</a></small></div>
 <p id="imsg" class="wa" style="margin:8px 0 0"></p>
 <div class="chips" id="chips"></div>
 <div id="kf" hidden>
@@ -354,12 +355,27 @@ const kletters=T=>{const L=T.flatMap(t=>t.l).filter(e=>e.g);return{s:L.map(e=>{c
 const kdigits=T=>T.flatMap(t=>t.l).map(e=>e.g?kclass(e.g,'0123456789').c:e.c).join('');
 function ktables(C){const par=C.map((_,i)=>i),f=i=>par[i]===i?i:par[i]=f(par[i]);for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++){const a=C[i],b=C[j],m=Math.min(a.h,b.h)*.45;if(a.x0-m<b.x1&&b.x0-m<a.x1&&a.y0-m<b.y1&&b.y0-m<a.y1)par[f(i)]=f(j)}
 const g={};C.forEach((c,i)=>(g[f(i)]=g[f(i)]||[]).push(c));return Object.values(g).filter(t=>t.length>=4).sort((a,b)=>Math.min(...a.map(c=>c.y))-Math.min(...b.map(c=>c.y)))}
-function krows(C){const R=[];for(const c of[...C].sort((a,b)=>a.y-b.y)){const r=R[R.length-1];if(r&&c.y-r[r.length-1].y<c.h*.5)r.push(c);else R.push([c])}R.forEach(r=>r.sort((a,b)=>a.x-b.x));return R}
+function krows(C){const R=[];for(const c of[...C].sort((a,b)=>a.y-b.y)){const r=R[R.length-1];if(r&&c.y-r[r.length-1].y<Math.min(c.h,r[r.length-1].h)*.5)r.push(c);else R.push([c])}R.forEach(r=>r.sort((a,b)=>a.x-b.x));return R}
 function readKeyImage(imgs){const codes={},order=[],sh={p2:[],p3:{}};
-const TB=imgs.flatMap(p=>ktables(kcells(p.g,p.w,p.h)));
+let TB=imgs.flatMap(p=>ktables(kcells(p.g,p.w,p.h)));
+/* bảng ngang: mỗi hàng một mã đề, mỗi cột một câu (hoặc một ý Đúng/Sai) */
+TB=TB.filter(tb=>{const R=krows(tb);R.forEach(r=>r.forEach(c=>c.T=ktok(c)));
+ const isCode=c=>c.T.length===1&&c.T[0].l.length>=3&&c.T[0].l.length<=4&&c.T[0].l.every(e=>e.g&&/\d/.test(e.c)&&kclass(e.g,'0123456789').s>.4);
+ const D=R.filter(r=>r.length>2&&isCode(r[0]));if(D.length<2)return true;
+ const full=D.reduce((a,r)=>r.length>a.length?r:a),xs=full.slice(1).map(c=>c.x),gap=full[1].w*.6;
+ const V=D.map(r=>({m:kdigits(r[0].T),v:xs.map(x=>r.slice(1).find(c=>Math.abs(c.x-x)<gap))}));
+ const all=V.flatMap(r=>r.v.map(c=>c?kletters(c.T):{s:'',raw:''}));
+ const isNum=all.filter(a=>/^\d+$/.test(a.raw)).length>all.length*.6,
+  isDS=!isNum&&all.filter(a=>/^[ĐDS]$/.test(a.raw)).length>all.length*.8&&all.some(a=>a.raw==='S');
+ for(const r of V){if(!codes[r.m]){codes[r.m]={m:r.m,p1:{},p2:[],p3:{}};order.push(r.m)}const K=codes[r.m];
+  const at=Object.keys(isNum?K.p3:K.p1).length;let ds='';
+  r.v.forEach((c,j)=>{const t=c&&c.T.length?c.T:null;if(isNum){if(t)K.p3[at+j+1]=kdigits(t);return}
+   const a=t?kletters(t).s:'';if(isDS)ds+=a==='D'?'Đ':a.length===1?a:'?';else K.p1[at+j+1]=(a.length===1?a:'?').replace('Đ','D')});
+  if(isDS)for(let i=0;i<ds.length;i+=4)K.p2.push(ds.slice(i,i+4))}
+ return false});
 
 for(const tb of TB){const R=krows(tb);R.forEach(r=>r.forEach(c=>c.T=ktok(c)));tb.R=R;
- let k=[],hi=-1;for(let i=0;i<Math.min(3,R.length)&&!k.length;i++){k=R[i].flatMap(c=>c.T).filter(t=>t.l.length>=3&&t.l.length<=5&&t.l.every(e=>e.g&&kclass(e.g,'0123456789').s>.4));if(k.length)hi=i}
+ let k=[],hi=-1;for(let i=0;i<Math.min(3,R.length)&&!k.length;i++){k=R[i].flatMap(c=>c.T).filter(t=>t.l.length>=3&&t.l.length<=5&&t.l.every(e=>e.g&&/\d/.test(e.c)&&kclass(e.g,'0123456789').s>.4));if(k.length)hi=i}
  let cols=k.map(t=>({x:t.x,m:kdigits([t])}));
  /* cột dữ liệu suy từ các hàng đủ ô, phòng khi dòng mã đề bị mất nét */
  const D=R.slice(hi+1).filter(r=>r.length>2&&r.slice(1).every(c=>c.T.length===1&&c.T[0].l.length===1&&c.T[0].l[0].g&&/[ABCDĐS]/.test(c.T[0].l[0].c))&&/^\d+$/.test(kdigits(r[0].T)));
@@ -391,6 +407,11 @@ for(const tb of TB){const R=tb.R;
 }
 const shared=[];for(const[k,n]of[['p2','II'],['p3','III']]){const has=k==='p2'?sh.p2.length:Object.keys(sh.p3).length;if(!has)continue;let used=0;order.forEach(m=>{const c=codes[m];if(!(k==='p2'?c.p2.length:Object.keys(c.p3).length)){c[k]=k==='p2'?sh.p2.slice():{...sh.p3};used=1}});if(used)shared.push(n)}
 return{codes:order.map(m=>codes[m]),shared}}
+let KP=[],KPL='';
+function kshow(){$('#kpg').hidden=!KP.length;$('#kpn').textContent=`Đã chọn ${KP.length} trang. Còn trang khác thì bấm “Thêm trang”, đủ rồi bấm “Đọc đáp án”.`}
+function kclr(){KP=[];kshow();im('')}
+function kadd(fs){fs=fs.filter(f=>/^image\//.test(f.type));if(!fs.length)return;if(KPL!==S.cur){KP=[];KPL=S.cur}KP.push(...fs);im('');kshow()}
+async function kgo(){if(!KP.length)return;if(KPL!==S.cur){kclr();im('Bạn đã đổi lô, hãy chọn ảnh lại.');return}await ocrKeys(KP)}
 async function ocrKeys(files){files=files.filter(f=>/^image\//.test(f.type));if(!files.length){im('Hãy chọn ảnh chụp bảng đáp án. File PDF thì dùng nút đọc bằng Google.');return}
 const name0=S.cur;im('Đang đọc ảnh ngay trên máy…');await new Promise(ok=>setTimeout(ok,80));
 try{const imgs=[];for(const f of files){const i=await createImageBitmap(f),k=Math.min(1.6,2000/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);
@@ -443,7 +464,7 @@ const h=L.map(m=>`<p style="word-break:break-word"><b>Mã đề ${esc(keys[m].lb
 const yes=await dlg(`<div style="max-height:65vh;overflow:auto"><p><b>Đối chiếu với giấy trước khi lưu</b></p>${h}<p>Số câu: ${n.join(' / ')}. Điểm mỗi câu: ${pp.map(fmt).join(' / ')}. Tổng ${fmt(tong)} điểm.</p>${w.map(x=>`<p class="wa">${esc(x)}</p>`).join('')}</div><div class="row"><button class="alt" onclick="_dk(false)">Hủy</button><button onclick="_dk(true)">Lưu đáp án</button></div>`);
 if(!yes){im('Chưa lưu gì.');return}
 if(n.some((v,i)=>v>cap[i])){im('Chưa lưu: hãy chọn loại phiếu đủ số câu rồi đọc lại.');return}
-Object.assign(lo.keys,keys);lo.n=n;lo.pp=pp;km=+L[0];sv0();rE();im(`Đã nhập ${L.length} mã đề. Bạn có thể sửa từng mã ở bên dưới.`)}
+KP=[];kshow();Object.assign(lo.keys,keys);lo.n=n;lo.pp=pp;km=+L[0];sv0();rE();im(`Đã nhập ${L.length} mã đề. Bạn có thể sửa từng mã ở bên dưới.`)}
 /* ---- chấm từ file PDF scan ---- */
 const PU='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 async function runPdf(fs){if(!fs.length)return;msg('Đang mở file PDF…');try{await need(PU+'pdf.min.js','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc=PU+'pdf.worker.min.js';
