@@ -349,10 +349,15 @@ const gl=kcomp(m,cw,ch,true).filter(q=>q.n>5).map(q=>{const gw=q.x1-q.x0+1,gh=q.
 cells.push({x:sx/c.n,y:sy/c.n,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,w:cw,h:ch,gl})}return cells}
 function kmerge(a,b){const x0=Math.min(a.x0,b.x0),x1=Math.max(a.x1,b.x1),y0=Math.min(a.y0,b.y0),y1=Math.max(a.y1,b.y1),w=x1-x0+1,h=y1-y0+1,m=new Uint8Array(w*h);for(const g of[a,b])for(let y=0;y<g.h;y++)for(let x=0;x<g.w;x++)if(g.m[y*g.w+x])m[(y+g.y0-y0)*w+x+g.x0-x0]=1;return{x0,x1,y0,y1,w,h,m}}
 /* tách các chữ số dính nhau */
-function ksplit(g,H){if(g.h<H*.7||g.h>H*1.4||g.w<g.h*1.15)return[g];const n=Math.max(2,Math.round(g.w/(g.h*.66))),col=x=>{let v=0;for(let y=0;y<g.h;y++)v+=g.m[y*g.w+x];return v},cut=[0];
-for(let k=1;k<n;k++){const c=Math.round(k*g.w/n);let b=c;for(let x=c-3;x<=c+3;x++)if(x>0&&x<g.w&&col(x)<col(b))b=x;cut.push(b)}cut.push(g.w);
-return cut.slice(0,-1).map((a,i)=>{let x0=g.w,x1=-1,y0=g.h,y1=-1;for(let y=0;y<g.h;y++)for(let x=a;x<cut[i+1];x++)if(g.m[y*g.w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
-if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,m=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)m[y*w+x]=g.m[(y+y0)*g.w+x+x0];return{x0:g.x0+x0,x1:g.x0+x1,y0:g.y0+y0,y1:g.y0+y1,w,h,m}}).filter(Boolean)}
+function ksplit(g,H){if(g.h<H*.7||g.h>H*1.4||g.w<g.h*1.15)return[g];
+const col=x=>{let v=0;for(let y=0;y<g.h;y++)v+=g.m[y*g.w+x];return v};let best=[g],bs=-9;
+/* thử nhiều số mảnh, giữ cách tách mà mảnh nào cũng giống chữ nhất */
+for(let n=2;n<=4;n++){const pw=g.w/n;if(pw<g.h*.4||pw>g.h*1.05)continue;const cut=[0],r=Math.round(pw*.2);
+for(let k=1;k<n;k++){const c=Math.round(k*pw);let b=c;for(let x=c-r;x<=c+r;x++)if(x>0&&x<g.w&&col(x)<col(b))b=x;cut.push(b)}cut.push(g.w);
+const P=cut.slice(0,-1).map((a,i)=>{let x0=g.w,x1=-1,y0=g.h,y1=-1;for(let y=0;y<g.h;y++)for(let x=a;x<cut[i+1];x++)if(g.m[y*g.w+x]){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}
+if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,m=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)m[y*w+x]=g.m[(y+y0)*g.w+x+x0];return{x0:g.x0+x0,x1:g.x0+x1,y0:g.y0+y0,y1:g.y0+y1,w,h,m}}).filter(Boolean);
+const sc=Math.min(...P.map(q=>kclass(q,'ABCDĐS0123456789').s));if(sc>bs){bs=sc;best=P}}
+return best}
 /* mỗi ô -> các cụm ký tự (tách theo khoảng trắng) */
 function ktok(c){const hs=c.gl.map(g=>g.h).filter(h=>h>c.h*.2).sort((a,b)=>a-b),H=hs[hs.length>>1];if(!H)return[];
 let G=[];for(const g of c.gl.flatMap(g=>ksplit(g,H))){if(g.h>H*1.8)continue;const p=G[G.length-1];if(p&&p.h>H*.55&&g.h>H*.55&&g.x0-p.x1<=0&&Math.max(p.x1,g.x1)-p.x0<H*.75)G[G.length-1]=kmerge(p,g);else G.push(g)}
@@ -410,7 +415,7 @@ for(const tb of TB){const R=tb.R;
   let n=0;const ds=cols.map(()=>'');
   V.forEach(x=>{n++;const q=x.q>0&&x.q<=60?x.q:n;x.v.forEach((c,j)=>{const K=codes[cols[j].m];if(!c||!c.T.length)return;
     if(isNum){K.p3[q]=kdigits(c.T);return}let a=kletters(c.T).s;if(!isDS&&a.length<=1)a=kabcd(c.T).s;
-    if(isDS)ds[j]+=a==='D'?'Đ':a;else if(a.length===4&&/^[ĐDS?]+$/.test(a))K.p2.push(a.replace(/D/g,'Đ'));else if(a.length<=1)K.p1[q]=(a||'?').replace('Đ','D')})});
+    if(isDS)ds[j]+=a==='D'?'Đ':a;else if(a.length===4&&/^[ĐDS?]+$/.test(a))K.p2.push(a.replace(/D/g,'Đ'));else if(a.length>=2&&c.T.flatMap(t=>t.l).some(e=>e.c==='S'||e.c==='Đ'))K.p2.push('????');else if(a.length<=1)K.p1[q]=(a||'?').replace('Đ','D')})});
   if(isDS)ds.forEach((s,j)=>{DS[cols[j].m]=(DS[cols[j].m]||'')+s})}
  else{/* bảng chung, không ghi mã đề */
   const col=[];for(const c of tb){const a=kletters(c.T);if(a.s.length!==1||c.T.length!==1)continue;let k=col.find(k=>Math.abs(k.x-c.x)<c.w*.4);if(!k)col.push(k={x:c.x,l:[]});k.l.push({c,a})}
