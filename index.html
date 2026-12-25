@@ -616,19 +616,20 @@ dlb('Diem-'+fn+'.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})],
 /* tải phiếu qua app (dùng được bản đã lưu khi mất mạng); tìm trong thư mục phieu_in rồi đến thư mục gốc */
 /* Phiếu in: một nút mở danh sách; iPhone/iPad mở bảng chia sẻ, Android và máy tính tải file */
 const PDF={};
-const PHIEU=[['BoGD_A4','Mẫu Bộ GD&ĐT – A4'],['NuaTo_24TN_6DS','Nửa tờ A4 – 24 TN, 6 Đ/S'],['NuaTo_32TN_4DS','Nửa tờ A4 – 32 TN, 4 Đ/S'],['OKE_cat_phach','Cắt phách'],['OKE_cat_phach_tu_luan','Cắt phách (có tự luận)']];
+const PHIEU=[['BoGD_A4.pdf','Mẫu Bộ GD&ĐT – A4'],['NuaTo_24TN_6DS.pdf','Nửa tờ A4 – 24 TN, 6 Đ/S'],['Phieu_NuaTo_24TN_6DS_kem_de.docx','📝 Word kèm đề – 24 TN, 6 Đ/S'],['NuaTo_32TN_4DS.pdf','Nửa tờ A4 – 32 TN, 4 Đ/S'],['Phieu_NuaTo_32TN_4DS_kem_de.docx','📝 Word kèm đề – 32 TN, 4 Đ/S'],['OKE_cat_phach.pdf','Cắt phách'],['OKE_cat_phach_tu_luan.pdf','Cắt phách (có tự luận)']];
 let pdlOpen=false,pdlDev='';
 const DEV=[['android','Điện thoại Android'],['iphone','Điện thoại iPhone'],['web','Trình duyệt web (máy tính)']];
 function pdlShow(){const box=$('#pdl');box.style.display='block';
 let h=`<button type="button" class="btn alt" style="width:100%" onclick="pdlOpen=!pdlOpen;pdlDev='';pdlShow()">⬇ Tải phiếu in ${pdlOpen?'▲':'▼'}</button>`;
 if(pdlOpen)h+=DEV.map(([d,n])=>`<button type="button" class="btn alt" style="width:100%;margin-top:8px" onclick="pdlDev='${d}';pdlShow()">${pdlDev===d?'✔ ':''}${n}</button>`).join('');
-if(pdlOpen&&pdlDev){h+='<small style="display:block;margin-top:12px">Chọn phiếu:</small>'+PHIEU.map(([f,t])=>`<div style="margin-top:8px;padding-left:16px">${pdlDev==='iphone'?`<button type="button" class="btn alt" style="width:100%" onclick="pdlShare('${f}')">${t}</button>`:`<a class="btn alt" style="display:block" id="pa_${f}" href="phieu_in/${f}.pdf" download="${f}.pdf">${t}</a>`}${pdlDev==='android'?`<small><a href="#" onclick="pdlShare('${f}');return false">📤 Gửi qua Zalo/Drive</a></small>`:''}</div>`).join('')+'<small style="display:block;margin-top:8px">Khi in: chọn khổ A4, tỉ lệ 100% (Actual size), không chọn “Fit to page”.</small>'}
+if(pdlOpen&&pdlDev){h+='<small style="display:block;margin-top:12px">Chọn phiếu:</small>'+PHIEU.map(([f,t])=>`<div style="margin-top:8px;padding-left:16px">${pdlDev==='iphone'?`<button type="button" class="btn alt" style="width:100%" onclick="pdlShare('${f}')">${t}</button>`:`<a class="btn alt" style="display:block" id="pa_${f}" href="phieu_in/${f}" download="${f}">${t}</a>`}${pdlDev==='android'&&f.endsWith('.pdf')?`<small><a href="#" onclick="pdlShare('${f}');return false">📤 Gửi qua Zalo/Drive</a></small>`:''}</div>`).join('')+'<small style="display:block;margin-top:8px">Khi in: chọn khổ A4, tỉ lệ 100% (Actual size), không chọn “Fit to page”.</small>'}
 box.innerHTML=h;if(pdlOpen&&pdlDev)PHIEU.forEach(p=>pdlLoad(p[0]))}
-async function pdlLoad(f){if(!PDF[f])for(const u of['phieu_in/'+f+'.pdf',f+'.pdf']){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();if((await b.slice(0,5).text())!=='%PDF-')continue;PDF[f]={u,file:new File([b],f+'.pdf',{type:'application/pdf'})};break}catch(e){}}
+async function pdlLoad(f){if(!PDF[f])for(const u of['phieu_in/'+f,f]){try{const r=await fetch(u);if(!r.ok)continue;const b=await r.blob();const doc=f.endsWith('.docx');if(!(await b.slice(0,5).text()).startsWith(doc?'PK':'%PDF-'))continue;PDF[f]={u,file:new File([b],f,{type:doc?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'application/pdf'})};break}catch(e){}}
 const a=document.getElementById('pa_'+f);if(a&&PDF[f])a.setAttribute('href',PDF[f].u);return PDF[f]}
 async function pdlShare(f){const p=PDF[f];
 if(!p){await info(await pdlLoad(f)?'Phiếu đã sẵn sàng. Hãy bấm lại nút Lưu / Gửi.':'Chưa lấy được phiếu. Hãy kiểm tra mạng rồi bấm lại.');return}
 if(navigator.canShare&&navigator.canShare({files:[p.file]})){try{await navigator.share({files:[p.file]});return}catch(e){if(e.name==='AbortError')return}}
+if(f.endsWith('.docx')){await dlb(f,p.file);return}
 await info('Máy hoặc trình duyệt này không gửi file được. Hãy mở link app bằng Chrome (Android) hoặc Safari (iPhone) rồi thử lại.')}
 async function dlb(n,b){let d=null;try{if(typeof claude!=='undefined')d=await claude.use('downloads')}catch(e){}
 if(d){try{await d.save({filename:n,data:b});return}catch(e){if(e&&e.code==='declined')return}}
