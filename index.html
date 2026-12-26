@@ -82,7 +82,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div class="kw" hidden><div class="row"><label class="btn alt" for="fx">Từ Excel / CSV</label><label class="btn alt" for="fw">Từ Word</label></div>
 <input id="fx" type="file" accept=".xlsx,.xls,.csv" hidden onchange="imp(this.files[0],'x');this.value=''"><input id="fw" type="file" accept=".docx" hidden onchange="imp(this.files[0],'w');this.value=''">
 <div class="row"><label class="btn" for="fg">File khác mẫu (Google đọc)</label></div><input id="fg" type="file" accept=".docx,.xlsx,.xls,.csv" hidden onchange="aiKeys([...this.files]);this.value=''"><small style="display:block;margin-bottom:8px">Word/Excel trình bày kiểu nào cũng được, cần mạng và mã Google. File chỉ nên có đáp án, không có thông tin học sinh.</small>
-<small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề dài hơn số cột trên phiếu sẽ lấy các chữ số cuối (phiếu có 4 cột: mã 101 thì học sinh tô 0101).</small>
+<small>Excel/CSV: cột Mã đề, Phần I, Phần II, Phần III. <a href="#" onclick="tpl0();return false" style="color:var(--ac)">Tải file mẫu</a>. Mã đề phải 4 số theo phiếu in.</small>
 </div>
 <div class="kw" hidden><div class="row"><input id="nm0" type="number" min="0" inputmode="numeric" placeholder="Mã đề mới"><button onclick="addm()">Thêm mã đề</button></div></div>
 <div class="kw" hidden><div class="row"><label class="btn" for="fa">Chụp / chọn ảnh hoặc PDF đáp án</label></div>
