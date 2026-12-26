@@ -76,6 +76,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div id="pr2" class="pt"><div class="ph"><span class="tag p3">Phần III</span><label>Số câu</label><input id="n2" type="number" min="0" inputmode="numeric" oninput="sn(2,this.value)"></div><div class="qf"><label>Điểm mỗi câu</label><input id="q2" type="number" step="0.05" inputmode="decimal" oninput="sq(2,this.value)"></div><small id="s2"></small></div>
 <p id="tt" style="margin:12px 0 0"></p></div>
 <div class="card"><h2><span class="st">3</span>Đáp án theo mã đề</h2>
+<div class="row" style="margin-bottom:6px"><button onclick="maTao()">Tạo mã đáp án</button><button class="alt" onclick="maNhap()">Nhập mã đáp án</button></div><small style="display:block;margin-bottom:14px">Gửi mã qua Zalo cho đồng nghiệp chấm cùng đề. Mã gồm loại phiếu, số câu, điểm và các mã đề; không có thông tin học sinh.</small>
 <div id="cpb" hidden style="margin-bottom:14px"><label style="margin-top:0">Lấy đáp án từ lô khác (cùng đề)</label><div class="row"><select id="cpf"></select><button class="alt" onclick="cpKeys()">Lấy đáp án</button></div><small>Chép loại phiếu, số câu, điểm từng câu và tất cả mã đề từ lô đã chọn. Không chép danh sách lớp.</small></div>
 <div class="row" id="kways"><button class="alt" onclick="way(0)">Nhập Excel</button><button class="alt" onclick="way(1)">Nhập thủ công</button><button class="alt" onclick="way(2)">Ảnh đáp án</button></div>
 <div class="kw" hidden><div class="row"><label class="btn alt" for="fx">Từ Excel / CSV</label><label class="btn alt" for="fw">Từ Word</label></div>
@@ -299,6 +300,23 @@ async function cpKeys(){const src=$('#cpf').value,so=S.los[src],lo=LO();if(!so||
 const has=S.recs.some(r=>r.lo===S.cur),hk=Object.keys(lo.keys).length;
 if(hk||has){if(!(await ask(`Thay đáp án, số câu và điểm từng câu của lô này bằng của lô "${src}"?`+(has?' Các bài đã chấm sẽ được tính lại theo đáp án mới.':''))))return}
 const c=JSON.parse(JSON.stringify(so));lo.keys=c.keys;lo.tpl=c.tpl;lo.n=c.n;lo.pp=c.pp;fixLots();km=null;sv0();rE();im(`Đã lấy ${Object.keys(lo.keys).length} mã đề (${Object.keys(lo.keys).map(Number).sort((a,b)=>a-b).map(md2).join(', ')}), loại phiếu và điểm từng câu từ lô "${src}".`)}
+/* ---- chia sẻ đáp án bằng mã chữ ---- */
+const maEnc=lo=>'OKE1.'+btoa(unescape(encodeURIComponent(JSON.stringify({t:lo.tpl,n:lo.n,p:lo.pp,k:lo.keys}))))+'.END';
+function maDec(txt){const m=String(txt).match(/OKE1\.([A-Za-z0-9+\/=\s]+)\.\s*END/);if(!m)return null;
+try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s/g,'')))));const ok=Object.prototype.hasOwnProperty.call(TJ,o.t)&&[o.n,o.p].every(a=>Array.isArray(a)&&a.length===3&&a.every(v=>typeof v==='number'&&v>=0))&&o.k&&Object.entries(o.k).length&&Object.entries(o.k).every(([d,k])=>/^\d+$/.test(d)&&['p1','p2','p3'].every(f=>typeof k[f]==='string')&&(k.lb===undefined||/^\d+$/.test(k.lb)));return ok?o:null}catch(e){return null}}
+async function maTao(){const lo=LO();if(!Object.keys(lo.keys).length){await info('Lô này chưa có đáp án.');return}
+const c=maEnc(lo);let done=false;
+try{if(navigator.share){await navigator.share({text:c});return}}catch(e){if(e.name==='AbortError')return}
+try{await navigator.clipboard.writeText(c);done=true}catch(e){}
+await dlg(`<p>${done?'Đã chép mã. Dán vào Zalo để gửi.':'Nhấn giữ trong ô, chọn tất cả rồi sao chép.'}</p><textarea rows="6" readonly style="width:100%">${c}</textarea><button onclick="_dk(1)">Đóng</button>`)}
+async function maNhap(){const name0=S.cur,v=await inp('Dán mã đáp án đồng nghiệp gửi:','');if(!v||S.cur!==name0)return;
+const o=maDec(v);if(!o){await info('Mã không đúng hoặc bị thiếu. Hãy chép lại toàn bộ tin nhắn.');return}
+const lo=LO(),has=S.recs.some(r=>r.lo===S.cur);
+if(lo.locked){await info('Lô đã chốt điểm. Muốn đổi đáp án thì mở khóa trước.');return}
+if(has&&o.t!==lo.tpl){await info('Mã này dùng loại phiếu khác với bài đã chấm trong lô. Hãy tạo lô mới rồi nhập.');return}
+if((has||Object.keys(lo.keys).length)&&!(await ask('Thay đáp án, số câu và điểm của lô này bằng mã vừa dán?'+(has?' Các bài đã chấm sẽ được tính lại.':''))))return;
+lo.keys=o.k;lo.tpl=o.t;lo.n=o.n;lo.pp=o.p;fixLots();km=null;sv0();rE();
+await info(`Đã nhập ${Object.keys(lo.keys).length} mã đề: ${Object.keys(lo.keys).map(d=>lo.keys[d].lb||md2(+d)).join(', ')}.`)}
 function parseRos(l){const p=String(l).split(/[\t;,]+/).map(x=>x.trim()).filter(Boolean),nm=a=>a.join(' ').replace(/\s+/g,' ').trim();
 if(p.length>2&&/^\d{1,3}$/.test(p[0])&&/^\d+$/.test(p[1]))return{sbd:p[1],name:nm(p.slice(2))};
 if(p.length>1&&/^\d+$/.test(p[0]))return{sbd:p[0],name:nm(p.slice(1))};
