@@ -124,7 +124,8 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 
 <section id="t3"><div id="an"></div></section>
 </main>
-<nav><button class="on" onclick="tab(0)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM6 6h12v15H6z"/><path d="M9 14l2 2 4-4"/></svg>Đề</button><button onclick="tab(1)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chấm bài</button><button onclick="tab(2)"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>Điểm</button><button onclick="tab(3)"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Phân tích</button></nav>
+<section id="t4"></section>
+<nav><button class="on" onclick="tab(0)"><svg viewBox="0 0 24 24"><path d="M9 4h6v3H9zM6 6h12v15H6z"/><path d="M9 14l2 2 4-4"/></svg>Đề</button><button onclick="tab(1)"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Chấm bài</button><button onclick="tab(2)"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>Điểm</button><button onclick="tab(3)"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Phân tích</button><button onclick="tab(4)"><svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Trộn đề</button></nav>
 <div id="det" hidden><div class="hd2"><button class="alt" onclick="dclose()">‹ Quay lại</button><b>Ảnh bài làm</b></div>
 <div class="card"><div class="top"><div class="ring" id="dring"><div><b id="dtot"></b><small id="dmax"></small></div></div><div id="dpc" class="pc"></div></div><div id="dwarn" style="margin-top:8px"></div></div>
 <div class="card"><label style="margin-top:0">Họ và tên</label><input id="dn" list="rl" placeholder="(chưa có tên)" oninput="dset('name',this.value)"><div class="g2"><div><label>Số báo danh</label><input id="ds" inputmode="numeric" oninput="dset('sbd',this.value)"></div><div><label>Mã đề</label><input id="dm" type="number" inputmode="numeric" oninput="dset('made',this.value)"></div></div>
@@ -265,8 +266,113 @@ for(let q=0;q<lo.n[0];q++){const ki='ABCD'.indexOf(K1[q]),si='ABCD'.indexOf(r.p1
 for(let q=0;q<lo.n[1];q++)for(let j=0;j<4;j++){const ki='DS'.indexOf(K2[q*4+j]),si='DS'.indexOf(r.p2[q*4+j]);if(ki>=0)dot(T.p2[q][j][ki],'#1e6fd9',0);if(si>=0)dot(T.p2[q][j][si],ok2(r,K2,parseEx(k.ex,lo.n).o,q,j)?'#1b9a50':'#d12c20',1)}
 for(let q=0;q<lo.n[2];q++)(r.mk.p3[q]||[]).forEach(p=>dot(p,sc.c3[q]?'#1b9a50':'#d12c20',1))}
 /* ---- khung chung ---- */
-function tab(i){cTab=i;document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));[rE,rC,rD,rA][i]();scrollTo(0,0)}
-function refresh(){rLo();[rE,rC,rD,rA][cTab]()}
+/* ---- Tự động hoá ---- */
+const JZ='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',JP='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+let AU={file:null,mix:null,ph:null};
+const NS='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+const aSay=t=>{$('#amsg').textContent=t},wt=e=>[...e.getElementsByTagNameNS(NS,'t')].map(t=>t.textContent).join('');
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const uOf=ns=>ns.some(n=>[...n.getElementsByTagNameNS(NS,'u')].some(u=>u.getAttributeNS(NS,'val')!=='none'&&wt(u.parentNode.parentNode).trim()));
+function mkR(r,t){const n=r.cloneNode(true);[...n.childNodes].forEach(c=>{if(c.localName!=='rPr')n.removeChild(c)});const e=r.ownerDocument.createElementNS(NS,'w:t');e.textContent=t;e.setAttribute('xml:space','preserve');n.appendChild(e);return n}
+/* tách đoạn tại A. B. C. D. / a) b) c) d) */
+function cut(p,re){const items=[];let full='';for(const c of [...p.childNodes]){if(c.localName==='pPr')continue;
+ if(c.localName==='r'&&[...c.childNodes].every(x=>['rPr','t','tab','lastRenderedPageBreak'].includes(x.localName))){for(const x of c.childNodes){if(x.localName==='t'){items.push({r:c,t:x.textContent,at:full.length});full+=x.textContent}else if(x.localName==='tab'){items.push({r:c,t:' ',at:full.length});full+=' '}}}
+ else{items.push({n:c,at:full.length});full+=wt(c)}}
+ const pos=[...full.matchAll(re)].map(m=>m.index+m[1].length),ed=[0,...pos,full.length+1];
+ return{pos,segs:ed.slice(0,-1).map((a,i)=>{const b=ed[i+1],o=[];for(const it of items){if(it.n){if(it.at>=a&&it.at<b)o.push(it.n.cloneNode(true))}else{const s=it.t.slice(Math.max(0,a-it.at),Math.max(0,b-it.at));if(s)o.push(mkR(it.r,s))}}return o})}}
+function strip(ns,re){let done=false;for(const n of ns)for(const t of n.getElementsByTagNameNS(NS,'t')){if(done)return;const s=t.textContent.replace(/^\s+/,''),m=s.match(re);if(m){t.textContent=s.slice(m[0].length);done=true}else if(s)return}}
+function parseDe(doc){const body=doc.getElementsByTagNameNS(NS,'body')[0],head=[],tail=[],parts=[];let part=null,q=null,end=false;
+ for(const el of [...body.childNodes]){const t=wt(el).trim();
+  if(el.localName==='sectPr'||end||/^-*\s*HẾT/i.test(t)){end=true;tail.push(el);continue}
+  if(/^PHẦN\s/i.test(t)){part={h:el,qs:[],type:0};parts.push(part);q=null;continue}
+  if(/^Câu\s*\d+/i.test(t)){if(!part){part={h:null,qs:[],type:0};parts.push(part)}q={stem:[el],op:[],ans:''};part.qs.push(q);continue}
+  if(!q){head.push(el);continue}
+  const am=t.match(/^Đáp án\s*[:.]\s*(.+)$/i);if(am){q.ans=am[1].trim();continue}
+  if(el.localName==='p'){let c=cut(el,/(^|\s)(?=[A-D]\s?\.)/g),ty=1;if(!c.pos.length){c=cut(el,/(^|\s)(?=[a-d]\s?\))/g);ty=2}
+   if(c.pos.length&&!c.segs[0].map(wt).join('').trim()){part.type=ty;const pp=el.getElementsByTagNameNS(NS,'pPr')[0];c.segs.slice(1).forEach(s=>q.op.push({s,pp,u:uOf(s)}));continue}}
+  (q.op.length?q.op[q.op.length-1].more||=[]:q.stem).push(el)}
+ return{body,head,tail,parts}}
+/* ---- trình bày đề ---- */
+const RN='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+function el(doc,name,at){const e=doc.createElementNS(NS,'w:'+name);for(const k in at||{})e.setAttributeNS(NS,'w:'+k,at[k]);return e}
+const kid=(p,n)=>[...p.childNodes].find(c=>c.localName===n&&c.namespaceURI===NS);
+function mkP(doc,text,jc){const p=el(doc,'p'),pp=el(doc,'pPr'),r=el(doc,'r'),rp=el(doc,'rPr'),t=el(doc,'t');pp.appendChild(el(doc,'jc',{val:jc}));rp.appendChild(el(doc,'b'));t.textContent=text;r.append(rp,t);p.append(pp,r);return p}
+/* A B C D: ngắn 4 ý một dòng, vừa 2 ý, dài 1 ý */
+function options(doc,op,ty,add){const big=o=>o.s.some(n=>['drawing','object','pict'].some(k=>n.getElementsByTagNameNS(NS,k).length));
+ const max=Math.max(...op.map(o=>big(o)?99:o.s.map(n=>n.textContent).join('').trim().length)),per=ty!==1||op.some(o=>o.more)?1:max<=17?4:max<=36?2:1;
+ for(let i=0;i<4;i+=per){const p=el(doc,'p'),pp=el(doc,'pPr'),tabs=el(doc,'tabs');for(let k=1;k<per;k++)tabs.appendChild(el(doc,'tab',{val:'left',pos:284+Math.round(k*9638/per)}));pp.appendChild(tabs);p.appendChild(pp);
+  op.slice(i,i+per).forEach((o,j)=>{const r=el(doc,'r'),rp=el(doc,'rPr'),t=el(doc,'t');if(j){const tr=el(doc,'r');tr.appendChild(el(doc,'tab'));p.appendChild(tr)}rp.appendChild(el(doc,'b'));t.textContent=(ty===1?'ABCD'[i+j]+'. ':'abcd'[i+j]+') ');t.setAttribute('xml:space','preserve');r.append(rp,t);p.appendChild(r);
+   const s=o.s.map(n=>n.cloneNode(true));strip(s,/^[A-Da-d]\s?[.)]\s*/);const ts=s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')]);for(let z=ts.length-1;z>=0;z--){ts[z].textContent=ts[z].textContent.replace(/\s+$/,'');if(ts[z].textContent)break}
+   s.forEach(n=>{[...n.getElementsByTagNameNS(NS,'u')].forEach(u=>u.remove());p.appendChild(n)})});
+  p.setAttribute('data-op','1');add(p);if(per===1)(op[i].more||[]).forEach(add)}}
+function fmtDoc(doc){for(const r of doc.getElementsByTagNameNS(NS,'r')){let rp=kid(r,'rPr');if(!rp){rp=el(doc,'rPr');r.insertBefore(rp,r.firstChild)}
+  for(const n of['rFonts','sz','szCs']){const o=kid(rp,n);if(o)o.remove()}
+  const F='Times New Roman',st=kid(rp,'rStyle');rp.insertBefore(el(doc,'rFonts',{ascii:F,hAnsi:F,cs:F,eastAsia:F}),st?st.nextSibling:rp.firstChild);
+  const nx=[...rp.childNodes].find(c=>['highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'].includes(c.localName));
+  rp.insertBefore(el(doc,'sz',{val:25}),nx||null);rp.insertBefore(el(doc,'szCs',{val:25}),nx||null)}
+ for(const p of[...doc.getElementsByTagNameNS(NS,'p')]){const isOp=p.hasAttribute('data-op');p.removeAttribute('data-op');if(p.parentNode.localName!=='body')continue;
+  const old=kid(p,'pPr'),pp=el(doc,'pPr'),get=n=>old&&kid(old,n),keep=n=>{const x=get(n);if(x)pp.appendChild(x)};
+  keep('pStyle');keep('keepNext');keep('numPr');keep('tabs');pp.appendChild(el(doc,'spacing',{before:0,after:40,line:264,lineRule:'auto'}));pp.appendChild(el(doc,'ind',{left:isOp?284:0,firstLine:0}));
+  const j=get('jc');pp.appendChild(j||el(doc,'jc',{val:isOp?'left':'both'}));keep('sectPr');if(old)old.remove();p.insertBefore(pp,p.firstChild)}}
+async function footer(zip,doc,code){const body=doc.getElementsByTagNameNS(NS,'body')[0];let sp=kid(body,'sectPr');if(!sp){sp=el(doc,'sectPr');body.appendChild(sp)}
+ for(const c of[...sp.childNodes])if(['footerReference','pgSz','pgMar','titlePg','cols'].includes(c.localName))c.remove();
+ const before=[...sp.childNodes].find(c=>!['headerReference','footnotePr','endnotePr','type'].includes(c.localName))||null;
+ sp.insertBefore(el(doc,'pgSz',{w:11906,h:16838}),before);sp.insertBefore(el(doc,'pgMar',{top:850,right:850,bottom:850,left:1134,header:425,footer:425,gutter:0}),before);
+ const ref=el(doc,'footerReference',{type:'default'});ref.setAttributeNS(RN,'r:id','rIdOke');sp.insertBefore(ref,sp.firstChild);
+ const R=t=>`<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/><w:sz w:val="22"/></w:rPr><w:t xml:space="preserve">${t}</w:t></w:r>`,F=n=>`<w:fldSimple w:instr=" ${n} ">${R('1')}</w:fldSimple>`;
+ zip.file('word/footer_oke.xml',`<?xml version="1.0" encoding="UTF-8"?><w:ftr xmlns:w="${NS}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr>${R('Mã đề '+code+' - Trang ')}${F('PAGE')}${R('/')}${F('NUMPAGES')}</w:p></w:ftr>`);
+ const add=async(f,has,tag,end)=>{const s=await zip.file(f).async('string');if(!s.includes(has))zip.file(f,s.replace(end,tag+end))};
+ await add('word/_rels/document.xml.rels','rIdOke',`<Relationship Id="rIdOke" Type="${RN}/footer" Target="footer_oke.xml"/>`,'</Relationships>');
+ await add('[Content_Types].xml','footer_oke',`<Override PartName="/word/footer_oke.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>`,'</Types>')}
+async function aMix(){try{if(!AU.file)throw'Hãy chọn file đề Word trước.';aSay('Đang trộn…');await need(JZ,'JSZip');
+ const lo=LO(),codes=codeList(),zipIn=await JSZip.loadAsync(AU.file),xml=await zipIn.file('word/document.xml').async('string');
+ const PH=AU.ghep?await phieuBase():null;const out=new JSZip(),keys={},rows=[['Mã đề','Phần I','Phần II','Phần III']];let n;
+ for(const code of codes){const doc=new DOMParser().parseFromString(xml,'application/xml'),D=parseDe(doc),k={p1:'',p2:'',p3:[]},add=e=>D.body.appendChild(e),cnt=[0,0,0];
+  while(D.body.firstChild)D.body.firstChild.remove();
+  add(mkP(doc,'Mã đề: '+code,'right'));D.head.forEach(add);
+  for(const pt of D.parts){if(pt.h)add(pt.h);shuf([...pt.qs]).forEach((q,i)=>{const ty=pt.type===2?2:q.op.length?1:3;cnt[ty-1]++;
+    const first=q.stem[0].getElementsByTagNameNS(NS,'t');let s='',ok=false;for(const t of first){s+=t.textContent;t.textContent='';if(/^\s*Câu\s*\d+\s*([.:]|[^\d\s.:])/i.test(s)){ok=true;t.textContent=s.replace(/^\s*Câu\s*\d+\s*[.:]?/i,'Câu '+(i+1)+'.');break}}
+    if(!ok&&first[0])first[0].textContent='Câu '+(i+1)+'.'+s.replace(/^\s*Câu\s*\d+/i,'');
+    q.stem.forEach(add);
+    if(ty===3){if(!q.ans)throw'Phần III có câu thiếu dòng "Đáp án: …".';k.p3.push(q.ans);return}
+    if(q.op.length!==4||(ty===1&&q.op.filter(o=>o.u).length!==1))throw`Câu ${cnt[ty-1]} (dạng ${ty}) không đủ 4 ý hoặc gạch chân sai: "${wt(q.stem[0]).slice(0,60)}"`;
+    const op=shuf([...q.op]);options(doc,op,ty,add);
+    if(ty===1)k.p1+='ABCD'[op.findIndex(o=>o.u)];else k.p2+=op.map(o=>o.u?'D':'S').join('')})}
+  if(!D.tail.some(e=>/HẾT/i.test(wt(e))))add(mkP(doc,'----- HẾT -----','center'));D.tail.forEach(add);fmtDoc(doc);await footer(zipIn,doc,code);if(PH)await addPhieu(zipIn,doc,PH,code);zipIn.file('word/document.xml',new XMLSerializer().serializeToString(doc));
+  out.file(`De_${code}.docx`,await zipIn.generateAsync({type:'uint8array'}));
+  n=[k.p1.length,k.p2.length/4,k.p3.length];keys[code]={p1:k.p1,p2:k.p2,p3:k.p3.join(';')};rows.push([code,k.p1,k.p2,keys[code].p3])}
+ aDone(keys,n,rows,await out.generateAsync({type:'blob'}))}catch(e){aSay(String(e.message||e))}}
+async function aSave(){const m=AU.mix,lo=LO();if(!m||m.lot!==S.cur)return aSay('Hãy trộn đề cho lô này trước.');if(Object.keys(lo.keys).length&&!await ask('Thay toàn bộ đáp án cũ của lô này?'))return;lo.keys=m.keys;lo.n=[...m.n];km=null;sv0();aSay('Đã lưu đáp án vào app.')}
+function aCodes(){AU.num=+$("#anum").value;const n=AU.num||4,len=TP(LO()).md.length,s=new Set();while(s.size<n)s.add(String(Math.floor(Math.random()*9*10**(len-1))+10**(len-1)));AU.codes=[...s].join(', ');$('#acode').value=AU.codes}
+function codeList(){const len=TP(LO()).md.length;if(!String(AU.codes||'').trim())aCodes();const c=[...new Set(AU.codes.split(/[^\d]+/).filter(Boolean))];if(c.some(x=>x.length!==len)||c.length>24)throw`Mỗi mã đề phải đủ ${len} chữ số, tối đa 24 mã.`;return c}
+async function aRun(){if(!AU.file)return aSay('Hãy chọn file đề trước.');AU.mix=null;if(!/\.docx$/i.test(AU.file.name))return aSay('Chỉ nhận file Word (.docx).');await aMix()}
+function aDone(keys,n,rows,zip){const T=TP(LO());if(n[0]>T.p1.length||n[1]>T.p2.length||n[2]>T.p3.length)throw`Đề có ${n.join('/')} câu, vượt phiếu đang chọn.`;AU.mix={keys,n,rows,lot:S.cur,zip};aSay(`Đã trộn ${rows.length-1} đề (${n.join(' / ')} câu theo 3 phần).`);rT()}
+/* ---- tiêu đề & ghép phiếu ---- */
+function frag(doc,xml){const d=new DOMParser().parseFromString(`<x xmlns:w="${NS}" xmlns:r="${RN}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">${xml}</x>`,'application/xml');return[...d.documentElement.childNodes].map(n=>doc.importNode(n,true))}
+async function phieuBase(){const lo=LO(),T=TP(lo),f={bgd:'BoGD_A4.pdf',h24:'NuaTo_24TN_6DS.pdf',h32:'NuaTo_32TN_4DS.pdf',cp:'OKE_cat_phach.pdf'}[lo.tpl],src=AU.ph||(await pdlLoad(f))?.file;if(!src)throw'Không tìm thấy phiếu trắng, hãy chọn file PDF phiếu.';
+ await need(PU+'pdf.min.js','pdfjsLib');pdfjsLib.GlobalWorkerOptions.workerSrc=PU+'pdf.worker.min.js';
+ const pg=await(await pdfjsLib.getDocument({data:await src.arrayBuffer(),isEvalSupported:false}).promise).getPage(1),b=pg.getViewport({scale:1}),vp=pg.getViewport({scale:1654/b.width}),full=document.createElement('canvas');full.width=1654;full.height=Math.round(vp.height);const x=full.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1654,full.height);await pg.render({canvasContext:x,viewport:vp}).promise;
+ const half=T.H<T.W,c=document.createElement('canvas');c.width=1654;c.height=half&&b.height>b.width?Math.round(full.height/2):full.height;c.getContext('2d').drawImage(full,0,0);
+ return{c,half,T,H:locate(prep(c),T).H}}
+async function addPhieu(zip,doc,P,code){const c=document.createElement('canvas');c.width=P.c.width;c.height=P.c.height;const x=c.getContext('2d'),{T,H}=P;x.drawImage(P.c,0,0);x.fillStyle='#000';const s=String(code).padStart(T.md.length,'0');
+ T.md.forEach((col,j)=>{const p=col[+s[j]],[u,v]=px(H,p[0],p[1]),[u2,v2]=px(H,p[0]+(T.rr||1.8),p[1]);x.beginPath();x.arc(u,v,Math.hypot(u2-u,v2-v),0,7);x.fill()});
+ zip.file('word/media/phieu_oke.jpeg',c.toDataURL('image/jpeg',.9).split(',')[1],{base64:true});
+ const add=async(f,has,tag,end)=>{const t=await zip.file(f).async('string');if(!t.includes(has))zip.file(f,t.replace(end,tag+end))};
+ await add('word/_rels/document.xml.rels','rIdPh',`<Relationship Id="rIdPh" Type="${RN}/image" Target="media/phieu_oke.jpeg"/>`,'</Relationships>');
+ await add('[Content_Types].xml','Extension="jpeg"','<Default Extension="jpeg" ContentType="image/jpeg"/>','</Types>');
+ const cx=7560000,cy=Math.round(cx*c.height/c.width),body=doc.getElementsByTagNameNS(NS,'body')[0];
+ const xml=`<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="0" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/>${P.half?'<wp:wrapTopAndBottom/>':'<wp:wrapNone/>'}<wp:docPr id="9001" name="Phieu"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="9001" name="Phieu"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdPh"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r></w:p>`+(P.half?'':'<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+ const first=body.firstChild;frag(doc,xml).forEach(n=>body.insertBefore(n,first))}
+function rOpt(){const lo=LO();return`
+ <label><input type="checkbox" style="width:auto" ${AU.ghep?'checked':''} onchange="AU.ghep=this.checked;AU.mix=null;rT()"> Ghép phiếu trắc nghiệm vào đầu đề (tô sẵn mã đề)</label>${AU.ghep?`<select onchange="AU.ph=null;AU.mix=null;setTpl(this.value).then(rT)">${['bgd','h24','h32','cp'].map(k=>`<option value="${k}" ${lo.tpl===k?'selected':''}>${TN[k]}</option>`).join('')}</select><small>App tự lấy phiếu trắng. Nếu báo không tìm thấy, chọn file PDF:</small><input type="file" accept="application/pdf" onchange="AU.ph=this.files[0];AU.mix=null">`:''}`}
+function rT(){const b=(t,f,d)=>`<button onclick="${f}" ${d?'disabled':''} style="margin-top:8px;width:100%">${t}</button>`,m=AU.mix&&AU.mix.lot===S.cur,msg=$('#amsg')?.textContent||'';
+ $('#t4').innerHTML=`<div class="card"><b>Trộn đề</b><label>File đề (Word .docx)</label><input type="file" accept=".docx" onchange="AU.file=this.files[0];AU.mix=null;rT()"><small>${AU.file?esc(AU.file.name):'Word: gạch chân đáp án đúng. '}</small>
+
+ ${rOpt()}<label>Số mã đề</label><select id="anum" onchange="aCodes()">${[2,4,6,8,10,12,24].map(v=>`<option ${v===(AU.num||4)?'selected':''}>${v}</option>`).join('')}</select>
+ <label>Mã đề (tự gõ, cách nhau bằng dấu phẩy)</label><input id="acode" value="${esc(AU.codes||'')}" oninput="AU.codes=this.value" placeholder="vd 1201, 1202">${b('🎲 App gợi ý mã đề',"AU.num=+$('#anum').value;aCodes()")}${b('🔀 Trộn đề','aRun()')}</div>
+ <div class="card"><b>Kết quả</b>${b('⬇ Tải các đề đã trộn (.zip)',"dlb('De_tron.zip',AU.mix.zip)",!m)}${b('⬇ Tải file đáp án',"csvOut('Dap_an.csv',AU.mix.rows)",!m)}${b('💾 Lưu đáp án để app chấm','aSave()',!m)}</div><p id="amsg" class="wa">${esc(msg)}</p>`}
+function tab(i){cTab=i;document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));document.querySelectorAll('nav button').forEach((b,j)=>b.classList.toggle('on',i===j));[rE,rC,rD,rA,rT][i]();scrollTo(0,0)}
+function refresh(){rLo();[rE,rC,rD,rA,rT][cTab]()}
 function rLo(){const s=$('#los');s.innerHTML=Object.keys(S.los).map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');s.value=S.cur}
 function pick(n){S.cur=n;km=null;sv0();refresh()}
 async function addLo(){const n=(await inp('Tên lô mới (lớp, bài kiểm tra)','')||'').trim();if(!n)return;if(S.los[n]){await info('Đã có lô tên này.');return}S.los[n]=newLo('bgd');S.cur=n;km=null;sv0();tab(0);rLo()}
