@@ -276,7 +276,7 @@ const uOf=ns=>ns.some(n=>[...n.getElementsByTagNameNS(NS,'u')].some(u=>u.getAttr
 function mkR(r,t){const n=r.cloneNode(true);[...n.childNodes].forEach(c=>{if(c.localName!=='rPr')n.removeChild(c)});const e=r.ownerDocument.createElementNS(NS,'w:t');e.textContent=t;e.setAttribute('xml:space','preserve');n.appendChild(e);return n}
 /* tách đoạn tại A. B. C. D. / a) b) c) d) */
 function cut(p,re){const items=[];let full='';for(const c of [...p.childNodes]){if(c.localName==='pPr')continue;
- if(c.localName==='r'&&[...c.childNodes].every(x=>['rPr','t','tab','lastRenderedPageBreak'].includes(x.localName))){for(const x of c.childNodes){if(x.localName==='t'){items.push({r:c,t:x.textContent,at:full.length});full+=x.textContent}else if(x.localName==='tab'){items.push({r:c,t:' ',at:full.length});full+=' '}}}
+ if(c.localName==='r'&&[...c.childNodes].every(x=>(['rPr','t','tab','cr','lastRenderedPageBreak'].includes(x.localName)||x.localName==='br'&&!['page','column'].includes(x.getAttributeNS(NS,'type'))))){for(const x of c.childNodes){if(x.localName==='t'){items.push({r:c,t:x.textContent,at:full.length});full+=x.textContent}else if(['tab','br','cr'].includes(x.localName)){items.push({r:c,t:' ',at:full.length});full+=' '}}}
  else{items.push({n:c,at:full.length});full+=wt(c)}}
  const pos=[...full.matchAll(re)].map(m=>m.index+m[1].length),ed=[0,...pos,full.length+1];
  return{pos,segs:ed.slice(0,-1).map((a,i)=>{const b=ed[i+1],o=[];for(const it of items){if(it.n){if(it.at>=a&&it.at<b)o.push(it.n.cloneNode(true))}else{const s=it.t.slice(Math.max(0,a-it.at),Math.max(0,b-it.at));if(s)o.push(mkR(it.r,s))}}return o})}}
@@ -302,10 +302,13 @@ function options(doc,op,ty,add){const big=o=>o.s.some(n=>['drawing','object','pi
  const max=Math.max(...op.map(o=>big(o)?99:o.s.map(n=>n.textContent).join('').trim().length)),per=ty!==1||op.some(o=>o.more)?1:max<=17?4:max<=36?2:1;
  for(let i=0;i<4;i+=per){const p=el(doc,'p'),pp=el(doc,'pPr'),tabs=el(doc,'tabs');for(let k=1;k<per;k++)tabs.appendChild(el(doc,'tab',{val:'left',pos:284+Math.round(k*9638/per)}));pp.appendChild(tabs);p.appendChild(pp);
   op.slice(i,i+per).forEach((o,j)=>{const r=el(doc,'r'),rp=el(doc,'rPr'),t=el(doc,'t');if(j){const tr=el(doc,'r');tr.appendChild(el(doc,'tab'));p.appendChild(tr)}rp.appendChild(el(doc,'b'));t.textContent=(ty===1?'ABCD'[i+j]+'. ':'abcd'[i+j]+') ');t.setAttribute('xml:space','preserve');r.append(rp,t);p.appendChild(r);
-   const s=o.s.map(n=>n.cloneNode(true));strip(s,/^[A-Da-d]\s?[.)]\s*/);const ts=s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')]);for(let z=ts.length-1;z>=0;z--){ts[z].textContent=ts[z].textContent.replace(/\s+$/,'');if(ts[z].textContent)break}
+   const s=o.s.map(n=>n.cloneNode(true));strip(s,/^[A-Da-d]\s?[.)]\s*/);for(const t of s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')])){t.textContent=t.textContent.replace(/^\s+/,'');if(t.textContent)break}const ts=s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')]);for(let z=ts.length-1;z>=0;z--){ts[z].textContent=ts[z].textContent.replace(/\s+$/,'');if(ts[z].textContent)break}
    s.forEach(n=>{[...n.getElementsByTagNameNS(NS,'u')].forEach(u=>u.remove());p.appendChild(n)})});
   p.setAttribute('data-op','1');add(p);if(per===1)(op[i].more||[]).forEach(add)}}
-function fmtDoc(doc){for(const r of doc.getElementsByTagNameNS(NS,'r')){let rp=kid(r,'rPr');if(!rp){rp=el(doc,'rPr');r.insertBefore(rp,r.firstChild)}
+function boldCau(doc){for(const p of[...doc.getElementsByTagNameNS(NS,'p')]){const t=[...p.getElementsByTagNameNS(NS,'t')].find(x=>x.textContent),m=t&&wt(p).startsWith(t.textContent)&&t.textContent.match(/^\s*Câu\s*\d+\s*[.:]?/);if(!m)continue;const r=t.parentNode,n=mkR(r,m[0]);let rp=kid(n,'rPr');if(!rp){rp=el(doc,'rPr');n.insertBefore(rp,n.firstChild)}if(!kid(rp,'b')){const st=kid(rp,'rStyle'),f=kid(rp,'rFonts'),a=f||st;rp.insertBefore(el(doc,'b'),a?a.nextSibling:rp.firstChild)}r.parentNode.insertBefore(n,r);t.textContent=t.textContent.slice(m[0].length);t.setAttribute('xml:space','preserve')}}
+/* giữ câu dẫn và các phương án cùng một trang */
+function keepQ(doc){let on=false;for(const p of[...doc.getElementsByTagNameNS(NS,'body')[0].childNodes]){if(p.localName!=='p')continue;if(/^\s*(Câu\s*\d|PHẦN\s)/i.test(wt(p)))on=true;let x=p.nextSibling;if(!on||!x||x.localName!=='p'||/^\s*(Câu\s*\d|PHẦN\s|-*\s*HẾT)/i.test(wt(x))&&!/^\s*PHẦN\s/i.test(wt(p)))continue;const pp=kid(p,'pPr');if(!kid(pp,'keepNext')){const st=kid(pp,'pStyle');pp.insertBefore(el(doc,'keepNext'),st?st.nextSibling:pp.firstChild)}}}
+function fmtDoc(doc){boldCau(doc);for(const r of doc.getElementsByTagNameNS(NS,'r')){let rp=kid(r,'rPr');if(!rp){rp=el(doc,'rPr');r.insertBefore(rp,r.firstChild)}
   for(const n of['rFonts','sz','szCs']){const o=kid(rp,n);if(o)o.remove()}
   const F='Times New Roman',st=kid(rp,'rStyle');rp.insertBefore(el(doc,'rFonts',{ascii:F,hAnsi:F,cs:F,eastAsia:F}),st?st.nextSibling:rp.firstChild);
   const nx=[...rp.childNodes].find(c=>['highlight','u','effect','bdr','shd','fitText','vertAlign','rtl','cs','em','lang','eastAsianLayout','specVanish','oMath'].includes(c.localName));
@@ -338,7 +341,7 @@ async function aMix(){try{if(!AU.file)throw'Hãy chọn file đề Word trước
     if(q.op.length!==4||(ty===1&&q.op.filter(o=>o.u).length!==1))throw`Câu ${cnt[ty-1]} (dạng ${ty}) không đủ 4 ý hoặc gạch chân sai: "${wt(q.stem[0]).slice(0,60)}"`;
     const op=shuf([...q.op]);options(doc,op,ty,add);
     if(ty===1)k.p1+='ABCD'[op.findIndex(o=>o.u)];else k.p2+=op.map(o=>o.u?'D':'S').join('')})}
-  if(!D.tail.some(e=>/HẾT/i.test(wt(e))))add(mkP(doc,'----- HẾT -----','center'));D.tail.forEach(add);fmtDoc(doc);await footer(zipIn,doc,code);if(PH)await addPhieu(zipIn,doc,PH,code);zipIn.file('word/document.xml',new XMLSerializer().serializeToString(doc));
+  if(!D.tail.some(e=>/HẾT/i.test(wt(e))))add(mkP(doc,'----- HẾT -----','center'));D.tail.forEach(add);fmtDoc(doc);keepQ(doc);await footer(zipIn,doc,code);if(PH)await addPhieu(zipIn,doc,PH,code);zipIn.file('word/document.xml',new XMLSerializer().serializeToString(doc));
   out.file(`De_${code}.docx`,await zipIn.generateAsync({type:'uint8array'}));
   n=[k.p1.length,k.p2.length/4,k.p3.length];keys[code]={p1:k.p1,p2:k.p2,p3:k.p3.join(';')};rows.push([code,k.p1,k.p2,keys[code].p3])}
  aDone(keys,n,rows,await out.generateAsync({type:'blob'}))}catch(e){aSay(String(e.message||e))}}
