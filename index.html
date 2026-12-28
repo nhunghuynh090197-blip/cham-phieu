@@ -76,7 +76,7 @@ summary{cursor:pointer;color:var(--ac);margin:12px 0;font-weight:600}
 <div id="pr2" class="pt"><div class="ph"><span class="tag p3">Phần III</span><label>Số câu</label><input id="n2" type="number" min="0" inputmode="numeric" oninput="sn(2,this.value)"></div><div class="qf"><label>Điểm mỗi câu</label><input id="q2" type="number" step="0.05" inputmode="decimal" oninput="sq(2,this.value)"></div><small id="s2"></small></div>
 <p id="tt" style="margin:12px 0 0"></p></div>
 <div class="card"><h2><span class="st">3</span>Đáp án theo mã đề</h2>
-<div class="row" style="margin-bottom:6px"><button onclick="maTao()">Tạo mã đáp án</button><button class="alt" onclick="maNhap()">Nhập mã đáp án</button></div><small style="display:block;margin-bottom:14px">Gửi mã qua Zalo cho đồng nghiệp chấm cùng đề. Mã gồm loại phiếu, số câu, điểm và các mã đề; không có thông tin học sinh.</small>
+<div class="row" style="margin-bottom:6px"><button onclick="maTao()">Tạo mã đáp án</button><button class="alt" onclick="maNhap()">Nhập mã đáp án</button></div><div class="row" style="margin-bottom:6px"><button onclick="qrHien()">📱 Hiện mã QR</button><label class="btn" for="fqr">📷 Quét mã QR</label><input id="fqr" type="file" accept="image/*" capture="environment" hidden onchange="qrQuet(this.files[0]);this.value=''"></div><small style="display:block;margin-bottom:14px">Gửi mã qua Zalo cho đồng nghiệp chấm cùng đề. Mã gồm loại phiếu, số câu, điểm và các mã đề; không có thông tin học sinh.</small>
 <div id="cpb" hidden style="margin-bottom:14px"><label style="margin-top:0">Lấy đáp án từ lô khác (cùng đề)</label><div class="row"><select id="cpf"></select><button class="alt" onclick="cpKeys()">Lấy đáp án</button></div><small>Chép loại phiếu, số câu, điểm từng câu và tất cả mã đề từ lô đã chọn. Không chép danh sách lớp.</small></div>
 <div class="row" id="kways"><button class="alt" onclick="way(0)">Nhập Excel</button><button class="alt" onclick="way(1)">Nhập thủ công</button><button class="alt" onclick="way(2)">Ảnh đáp án</button></div>
 <div class="kw" hidden><div class="row"><label class="btn alt" for="fx">Từ Excel / CSV</label><label class="btn alt" for="fw">Từ Word</label></div>
@@ -457,7 +457,7 @@ const c=maEnc(lo);let done=false;
 try{if(navigator.share){await navigator.share({text:c});return}}catch(e){if(e.name==='AbortError')return}
 try{await navigator.clipboard.writeText(c);done=true}catch(e){}
 await dlg(`<p>${done?'Đã chép mã. Dán vào Zalo để gửi.':'Nhấn giữ trong ô, chọn tất cả rồi sao chép.'}</p><textarea rows="6" readonly style="width:100%">${c}</textarea><button onclick="_dk(1)">Đóng</button>`)}
-async function maNhap(){const name0=S.cur,v=await inp('Dán mã đáp án đồng nghiệp gửi:','');if(!v||S.cur!==name0)return;
+async function maNhap(v0){const name0=S.cur,v=v0||await inp('Dán mã đáp án đồng nghiệp gửi:','');if(!v||S.cur!==name0)return;
 const o=maDec(v);if(!o){await info('Mã không đúng hoặc bị thiếu. Hãy chép lại toàn bộ tin nhắn.');return}
 const lo=LO(),has=S.recs.some(r=>r.lo===S.cur);
 if(lo.locked){await info('Lô đã chốt điểm. Muốn đổi đáp án thì mở khóa trước.');return}
@@ -465,6 +465,25 @@ if(has&&o.t!==lo.tpl){await info('Mã này dùng loại phiếu khác với bài
 if((has||Object.keys(lo.keys).length)&&!(await ask('Thay đáp án, số câu và điểm của lô này bằng mã vừa dán?'+(has?' Các bài đã chấm sẽ được tính lại.':''))))return;
 lo.keys=o.k;lo.tpl=o.t;lo.n=o.n;lo.pp=o.p;fixLots();km=null;sv0();rE();
 await info(`Đã nhập ${Object.keys(lo.keys).length} mã đề: ${Object.keys(lo.keys).map(d=>lo.keys[d].lb||md2(+d)).join(', ')}.`)}
+/* ---- chuyển đáp án máy tính -> điện thoại bằng QR ---- */
+const QG='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js',QD='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+let QRP={id:'',p:[]};
+async function qrHien(){const lo=LO();if(!Object.keys(lo.keys).length){await info('Lô này chưa có đáp án.');return}
+ try{await need(QG,'qrcode');await need(QD,'jsQR')}catch(e){await info(String(e));return}
+ const c=maEnc(lo),n=Math.ceil(c.length/500),id=String(Date.now()%100000);
+ for(let i=0;i<n;){const q=qrMa(`OKEQ|${id}|${i}|${n}|`+c.slice(i*500,i*500+500));
+  const cell=Math.max(3,Math.floor(Math.min(560,innerWidth-70,innerHeight*.62)/(q.getModuleCount()+8))),w=(q.getModuleCount()+8)*cell;
+  const P=dlg(`<p><b>Mã ${i+1}/${n}</b> · Trên điện thoại bấm “Quét mã QR” rồi chụp mã này.</p><img src="${q.createDataURL(cell,4*cell)}" width="${w}" height="${w}" style="max-width:100%;height:auto;image-rendering:pixelated;display:block;margin:auto"><button onclick="_dk(1)">${i<n-1?'Mã tiếp theo':'Xong'}</button><button class="alt" onclick="_dk(0)">Đóng</button>`);
+  $('#dlg .bx').style.maxWidth=Math.min(innerWidth-32,Math.max(420,w+32))+'px';const v=await P;
+  if(v!==1)return;i++}}
+/* tạo mã rồi tự đọc thử; mã nào đọc không được thì đổi cách mã hóa */
+function qrMa(t){let q;for(let p=0;p<8;p++)for(const e of['L','M']){q=qrcode(0,e);q.addData(t+' '.repeat(p*3));q.make();const n=q.getModuleCount(),cv=document.createElement('canvas');cv.width=cv.height=(n+8)*4;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#000';for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+4)*4,(r+4)*4,4,4);const o=jsQR(x.getImageData(0,0,cv.width,cv.height).data,cv.width,cv.height);if(o&&o.data.startsWith(t))return q}return q}
+async function qrQuet(f){if(!f)return;try{await need(QD,'jsQR')}catch(e){await info(String(e));return}
+ let t='';try{const im=await createImageBitmap(f);for(const m of[1200,800,1800,600,1000,1500]){const k=m/Math.max(im.width,im.height),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);const r=jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(r){t=r.data;break}}}catch(e){}
+ const a=t.split('|');if(a[0]!=='OKEQ'){await info('Không đọc được mã QR. Hãy chụp thẳng, rõ và thấy đủ cả mã.');return}
+ const[,id,i,n]=a;if(QRP.id!==id)QRP={id,p:Array(+n).fill(null)};QRP.p[+i]=a.slice(4).join('|');
+ const con=QRP.p.filter(x=>x===null).length;if(con){await info(`Đã quét mã ${+i+1}/${n}. Còn ${con} mã, hãy quét tiếp.`);return}
+ const full=QRP.p.join('');QRP={id:'',p:[]};await maNhap(full)}
 function parseRos(l){const p=String(l).split(/[\t;,]+/).map(x=>x.trim()).filter(Boolean),nm=a=>a.join(' ').replace(/\s+/g,' ').trim();
 if(p.length>2&&/^\d{1,3}$/.test(p[0])&&/^\d+$/.test(p[1]))return{sbd:p[1],name:nm(p.slice(2))};
 if(p.length>1&&/^\d+$/.test(p[0]))return{sbd:p[0],name:nm(p.slice(1))};
