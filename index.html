@@ -580,11 +580,11 @@ function stgClr(){STG=[];stgR()}
 async function run(files){if(!files.length)return;const lo=LO(),T=TP(lo),name0=S.cur,errs=[];let ok=0,sv=0;
 const load=f=>f.get?f.get():toCv(f);let nx=load(files[0]).then(c=>({c}),e=>({e}));
 for(let i=0;i<files.length;i++){msg(`Đang chấm ${i+1}/${files.length}${files[i].name?' · '+files[i].name:''}…`);await new Promise(r=>setTimeout(r,20));
-try{const cu=await nx;nx=i+1<files.length?load(files[i+1]).then(c=>({c}),e=>({e})):null;if(cu.e)throw cu.e;const c=cu.c,bp=blobOf(c,.7),tp=blobOf(thumb(c),.6),{g,r,P}=analyze(c,T),it={id:Date.now()*100+i,lo:name0,H:g.H,nm:g.nm,tt:g.tot,r,blob:await bp,thb:await tp,nc:ncrop(c,g.H,T,P),name:'',sbd:r.sbd,made:r.made,no:i+1,cnt:files.length,fn:files[i].name||''};autoName(it,lo);if(files[i].ph)it.name=files[i].ph;
+try{const cu=await nx;nx=i+1<files.length?load(files[i+1]).then(c=>({c}),e=>({e})):null;if(cu.e)throw cu.e;const c=cu.c,bp=blobOf(c,.7),tp=blobOf(thumb(c),.6),{g,r,P}=analyze(c,T),it={id:Date.now()*100+i,lo:name0,H:g.H,cw:c.width,nm:g.nm,tt:g.tot,r,blob:await bp,thb:await tp,nc:ncrop(c,g.H,T,P),name:'',sbd:r.sbd,made:r.made,no:i+1,cnt:files.length,fn:files[i].name||''};autoName(it,lo);if(files[i].ph)it.name=files[i].ph;
 if(files[i].get){ok++;const sbd=/^\d+$/.test(it.sbd)?it.sbd:'',nm=it.name.trim();
 if(S.recs.some(r=>r.lo===name0&&(sbd&&r.sbd?r.sbd===sbd:nm&&norm(r.name)===norm(nm)))){it.dup=true;PQ.push(it);continue}
 if(!await iput('im',it.id,it.blob))errs.push('Trang '+(i+1)+': không lưu được ảnh, bộ nhớ có thể đã đầy');await iput('th',it.id,it.thb);
-S.recs.push({id:it.id,lo:name0,sbd,name:nm,made:it.made,p1:r.p1,p2:r.p2,p3:r.p3,xw:xwOf(it.nm,it.tt,r)});if(!sv0()){S.recs.pop();PQ.push(it);break}sv++;continue}
+S.recs.push({id:it.id,lo:name0,sbd,name:nm,made:it.made,p1:r.p1,p2:r.p2,p3:r.p3,xw:xwOf(it.nm,it.tt,r),H:it.H,cw:it.cw});if(!sv0()){S.recs.pop();PQ.push(it);break}sv++;continue}
 PQ.push(it);ok++;
 if(S.auto!==false&&S.cur===name0&&it.name&&it.made!==null&&(it.sbd||!T.sbd.length)&&!warns(it.r,lo,it.made,it.nm,it.tt).length&&await psave(it.id,true))sv++}
 catch(e){errs.push('Ảnh '+(i+1)+(files[i].name?' ('+files[i].name+')':'')+': '+(typeof e==='string'?e:'không đọc được'))}}
@@ -608,7 +608,7 @@ if(!nm){if(!quiet)await info(TP(lo).sbd.length?'Cần gõ họ tên học sinh t
 if(it.made===null){if(!quiet)await info('Cần nhập mã đề trước khi lưu.');return false}
 const dup=S.recs.filter(r=>r.lo===S.cur&&(sbd&&r.sbd?r.sbd===sbd:norm(r.name)===norm(nm)));
 if(dup.length){if(quiet){it.dup=true;pupd(it);return false}const a=await dlg(`<p>Đã có bài của <b>${esc(dup[0].name)}</b>${dup[0].sbd?' (SBD '+esc(dup[0].sbd)+')':''} trong lô này.</p><button onclick="_dk('rep')">Thay bằng bài mới</button><button class="alt" onclick="_dk('add')">Lưu thêm (hai học sinh trùng tên)</button><button class="alt" onclick="_dk(null)">Hủy</button>`);if(!a)return false;if(a==='rep')for(const d of dup){S.recs=S.recs.filter(r=>r.id!==d.id);await delImg(d.id)}}
-S.recs.push({id:it.id,lo:S.cur,sbd,name:nm,made:it.made,p1:it.r.p1,p2:it.r.p2,p3:it.r.p3,xw:xwOf(it.nm,it.tt,it.r),...(quiet?{}:{rv:1})});if(!await iput('im',it.id,it.blob)){const q=S.recs[S.recs.length-1];q.xw=[...(q.xw||[]),NOIMG];delete q.rv;if(!quiet)await info(NOIMG)}await iput('th',it.id,it.thb);PQ=PQ.filter(p=>p.id!==id);sv0();if(!quiet)rP();return true}
+S.recs.push({id:it.id,lo:S.cur,sbd,name:nm,made:it.made,p1:it.r.p1,p2:it.r.p2,p3:it.r.p3,xw:xwOf(it.nm,it.tt,it.r),H:it.H,cw:it.cw,...(quiet?{}:{rv:1})});if(!await iput('im',it.id,it.blob)){const q=S.recs[S.recs.length-1];q.xw=[...(q.xw||[]),NOIMG];delete q.rv;if(!quiet)await info(NOIMG)}await iput('th',it.id,it.thb);PQ=PQ.filter(p=>p.id!==id);sv0();if(!quiet)rP();return true}
 async function psaveAll(){let ok=0,skip=0;for(const it of PQ.filter(p=>p.lo===S.cur)){if(await psave(it.id,true))ok++;else skip++}sv0();rP();msg(`Đã lưu ${ok} bài vào mục Điểm.`+(skip?` Còn ${skip} bài cần gõ họ tên, nhập mã đề hoặc xử lý trùng tên.`:''))}
 /* ---- tab Điểm ---- */
 let DF='all';
@@ -735,10 +735,11 @@ try{await d.save({filename:n,data:'\ufeff'+t})}catch(e){if(e&&e.code!=='declined
 /* ---- ảnh bài làm (chi tiết) ---- */
 async function openDet(id){const rec=S.recs.find(x=>x.id===id);if(!rec)return;rdl();const lo=LO(),T=TP(lo);det={id,rec:{...rec},c:null};$('#dedit').open=false;dedit();$('#det').hidden=false;$('#dn').value=rec.name;$('#ds').value=rec.sbd;$('#dm').value=rec.made;$('#dmsg').textContent='Đang tải ảnh…';$('#dov').width=1;
 const b=await iget('im',id);if(!b){$('#dmsg').textContent='Bài này không có ảnh lưu (đã xóa ảnh hoặc lưu từ phiên bản cũ).';dupd();return}
-try{const c=await toCv(b),{g,r}=analyze(c,T);det.c=c;det.H=g.H;det.mk=r.mk;$('#dmsg').textContent=''}catch(e){$('#dmsg').textContent='Không dựng lại được ảnh phủ màu cho bài này.'}dupd()}
+try{const c=await toCv(b);det.c=c;det.H=null;$('#dmsg').textContent='';
+try{let H,r;if(rec.H&&rec.cw){const k=c.width/rec.cw;H=rec.H.map((v,i)=>i<6?v*k:v);r=read(prep(c),H,T)}else{const a=analyze(c,T);H=a.g.H;r=a.r}det.H=H;det.mk=r.mk}catch(e){$('#dmsg').textContent='Không tô màu đúng/sai được cho bài này, đây là ảnh gốc đã chụp.'}}catch(e){$('#dmsg').textContent='Không mở được ảnh đã lưu của bài này.'}dupd()}
 function dupd(){const lo=LO(),T=TP(lo),r=det.rec,sc=score(r,lo,r.made);$('#dmax').textContent='/ '+fmt(mxs(lo));$('#dtot').textContent=sc?fmt(sc.t):'–';$('#dring').className='ring '+(sc?(sc.t>=.8*mxs(lo)?'g':sc.t<.5*mxs(lo)?'l':''):'');
 $('#dpc').innerHTML=sc?`<span class="tag p1">I: ${fmt(sc.s[0])}</span><span class="tag p2">II: ${fmt(sc.s[1])}</span><span class="tag p3">III: ${fmt(sc.s[2])}</span>`:'';
-dw();if(det.c)ov($('#dov'),det.c,det.H,T,{p1:r.p1,p2:r.p2,p3:r.p3,mk:det.mk},lo,r.made)}
+dw();if(det.c){const o=$('#dov');if(det.H)ov(o,det.c,det.H,T,{p1:r.p1,p2:r.p2,p3:r.p3,mk:det.mk},lo,r.made);else{o.width=det.c.width;o.height=det.c.height;o.getContext('2d').drawImage(det.c,0,0)}}}
 function dw(){const lo=LO(),r=det.rec,sc=score(r,lo,r.made),w=recW(r,lo,true).filter(x=>!/^Chưa nhập đáp án/.test(x));$('#dwarn').innerHTML=(sc?'':`<div class="wa">⚠ Chưa có đáp án cho mã đề ${md2(r.made)}.</div>`)+w.map(x=>`<div class="wa">⚠ ${esc(x)}</div>`).join('')}
 const nameOpt=(v,ds)=>v==='-'||!v?'trống':v==='*'?'tô nhiều':ds&&v==='D'?'Đ':v;
 function dedit(){const lo=LO(),r=det.rec,sel=(lab,v,opts,f,ds)=>`<label style="margin:0;display:flex;align-items:center;gap:4px"><span style="min-width:34px">${lab}</span><select style="padding:6px" onchange="${f}">${opts.map(o=>`<option value="${o}"${o===v?' selected':''}>${nameOpt(o,ds)}</option>`).join('')}</select></label>`,grid=h=>`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px">${h}</div>`;
@@ -897,7 +898,7 @@ if(r.made===null){const ks=Object.keys(lo.keys);if(ks.length===1)r.made=+ks[0]}
 {const bl=!(r.p1+r.p2).replace(/-/g,'').length;if(!LIVE.armed&&LIVE.last&&(liveSame(r)||bl))return liveBack('Bài này vừa chấm xong. Đưa bài khác vào khung.',1200)}
 const it={name:'',sbd:r.sbd};autoName(it,lo);const sbd=/^\d+$/.test(it.sbd)?it.sbd:'';
 const blob=await blobOf(c,.78),thb=await blobOf(thumb(c),.6);if(!LIVE.on)return;
-const id=Date.now()*100+(LIVE.n%100);S.recs.push({id,lo:S.cur,sbd,name:it.name||'',made:r.made,p1:r.p1,p2:r.p2,p3:r.p3,xw:xwOf(g.nm,g.tot,r)});if(!await iput('im',id,blob)){const q=S.recs.find(x=>x.id===id);q.xw=[...(q.xw||[]),NOIMG]}await iput('th',id,thb);sv0();
+const id=Date.now()*100+(LIVE.n%100);S.recs.push({id,lo:S.cur,sbd,name:it.name||'',made:r.made,p1:r.p1,p2:r.p2,p3:r.p3,xw:xwOf(g.nm,g.tot,r),H:g.H,cw:c.width});if(!await iput('im',id,blob)){const q=S.recs.find(x=>x.id===id);q.xw=[...(q.xw||[]),NOIMG]}await iput('th',id,thb);sv0();
 LIVE.n++;LIVE.last={lo:S.cur,made:r.made,sbd:r.sbd,k:r.p1+r.p2};LIVE.armed=false;lvCnt();beep();
 LIVE.cur={c,g,r,rec:{name:it.name,sbd},id};liveShow()}
 function liveSetMade(id,m){const q=S.recs.find(x=>x.id===id),C=LIVE.cur;if(!q||!C)return;q.made=m;sv0();C.r.made=m;LIVE.last={lo:S.cur,made:m,sbd:C.r.sbd,k:C.r.p1+C.r.p2};liveShow()}
