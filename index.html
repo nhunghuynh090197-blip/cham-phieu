@@ -319,12 +319,15 @@ function el(doc,name,at){const e=doc.createElementNS(NS,'w:'+name);for(const k i
 const kid=(p,n)=>[...p.childNodes].find(c=>c.localName===n&&c.namespaceURI===NS);
 function mkP(doc,text,jc){const p=el(doc,'p'),pp=el(doc,'pPr'),r=el(doc,'r'),rp=el(doc,'rPr'),t=el(doc,'t');pp.appendChild(el(doc,'jc',{val:jc}));rp.appendChild(el(doc,'b'));t.textContent=text;r.append(rp,t);p.append(pp,r);return p}
 /* A B C D: ngắn 4 ý một dòng, vừa 2 ý, dài 1 ý */
+/* chỉ cắt khoảng trắng ở mép ngoài phương án, giữ dấu cách cạnh công thức */
+function trimOp(s){const L=s.flatMap(n=>[n,...n.getElementsByTagName('*')]).filter(e=>e.localName==='oMath'||e.namespaceURI===NS&&['t','object','drawing','pict'].includes(e.localName));
+ for(const [list,re] of [[L,/^\s+/],[[...L].reverse(),/\s+$/]])for(const e of list){if(e.localName!=='t'||e.namespaceURI!==NS)break;e.textContent=e.textContent.replace(re,'');if(e.textContent)break}}
 function options(doc,op,ty,add,W=9638){
   const max=Math.max(...op.map(opW)),per=ty!==1||op.some(o=>o.more)?1:max<=(W-284)/4-320?4:max<=(W-284)/2-320?2:1;
   for(let i=0;i<4;i+=per){const p=el(doc,'p'),pp=el(doc,'pPr'),tabs=el(doc,'tabs');for(let k=1;k<per;k++)tabs.appendChild(el(doc,'tab',{val:'left',pos:284+Math.round(k*W/per)}));pp.appendChild(tabs);p.appendChild(pp);
   op.slice(i,i+per).forEach((o,j)=>{const r=el(doc,'r'),rp=el(doc,'rPr'),t=el(doc,'t');if(j){const tr=el(doc,'r');tr.appendChild(el(doc,'tab'));p.appendChild(tr)}rp.appendChild(el(doc,'b'));t.textContent=(ty===1?'ABCD'[i+j]+'. ':'abcd'[i+j]+') ');t.setAttribute('xml:space','preserve');r.append(rp,t);p.appendChild(r);
-   const s=o.s.map(n=>n.cloneNode(true));strip(s,/^[A-Da-d]\s?[.)]\s*/);for(const t of s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')])){t.textContent=t.textContent.replace(/^\s+/,'');if(t.textContent)break}const ts=s.flatMap(n=>[...n.getElementsByTagNameNS(NS,'t')]);for(let z=ts.length-1;z>=0;z--){ts[z].textContent=ts[z].textContent.replace(/\s+$/,'');if(ts[z].textContent)break}
-   s.forEach(n=>{[...n.getElementsByTagNameNS(NS,'u')].forEach(u=>u.remove());p.appendChild(n)})});
+   const s=o.s.map(n=>n.cloneNode(true));strip(s,/^[A-Da-d]\s?[.)]\s*/);trimOp(s);
+    s.forEach(n=>{[...n.getElementsByTagNameNS(NS,'u')].forEach(u=>u.remove());p.appendChild(n)})});
   p.setAttribute('data-op','1');add(p);if(per===1)(op[i].more||[]).forEach(add)}}
 function boldCau(doc){for(const p of[...doc.getElementsByTagNameNS(NS,'p')]){const t=[...p.getElementsByTagNameNS(NS,'t')].find(x=>x.textContent),m=t&&wt(p).startsWith(t.textContent)&&t.textContent.match(/^\s*Câu\s*\d+\s*[.:]?/);if(!m)continue;const r=t.parentNode,n=mkR(r,m[0]);let rp=kid(n,'rPr');if(!rp){rp=el(doc,'rPr');n.insertBefore(rp,n.firstChild)}if(!kid(rp,'b')){const st=kid(rp,'rStyle'),f=kid(rp,'rFonts'),a=f||st;rp.insertBefore(el(doc,'b'),a?a.nextSibling:rp.firstChild)}r.parentNode.insertBefore(n,r);t.textContent=t.textContent.slice(m[0].length);t.setAttribute('xml:space','preserve')}}
 /* tiết kiệm giấy: cho câu dài nối sang trang sau; chỉ giữ dòng PHẦN / câu dẫn đi cùng dòng kế tiếp */
